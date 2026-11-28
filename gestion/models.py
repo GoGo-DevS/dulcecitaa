@@ -1,4 +1,7 @@
+import uuid
+
 from django.db import models
+from django.db.models import F, Q
 from django.utils import timezone
 
 from BebesitaAPP.models import Producto  # se reutiliza el catálogo existente
@@ -226,3 +229,73 @@ class CostoProducto(models.Model):
 
     def __str__(self):
         return f"{self.producto.nombre}: ${self.costo_unidad}"
+
+
+class Encargo(models.Model):
+    """Una venta hecha FUERA de dulcecita.cl: por WhatsApp, en persona, a un conocido.
+
+    28-11-2026, pedido de Diego: la duena llevaba 39 panes de pascua vendidos
+    por fuera y solo 15 pagados, sin un lugar donde anotar quien le debe.
+
+    - `precio_unitario` se guarda aca. Si despues cambia el precio del producto
+      en la web, lo que esta persona debe NO cambia.
+    - `pagado` es un MONTO, no un si/no: hay quien paga una parte.
+    - `ficha` identifica el formulario que creo el encargo. Un doble toque en
+      "Guardar" manda la misma ficha dos veces y la segunda no anota nada
+      (unique): un encargo repetido infla lo que le deben.
+    - El producto va con PROTECT: un producto con encargos se archiva, no se
+      borra (gestion/productos.py, historial()).
+    """
+    ficha = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    cliente = models.CharField("Quién", max_length=120)
+    telefono = models.CharField("WhatsApp", max_length=30, blank=True, default="")
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="encargos")
+    cantidad = models.PositiveIntegerField(default=1)
+    precio_unitario = models.PositiveIntegerField("Precio por unidad")  # CLP
+    pagado = models.PositiveIntegerField("Lo que ya pagó", default=0)    # CLP
+    fecha = models.DateField("Fecha del encargo", default=timezone.localdate)
+    fecha_pago = models.DateField("Último pago", null=True, blank=True)
+    entregado = models.BooleanField(default=False)
+    nota = models.CharField(max_length=200, blank=True, default="")
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-fecha", "-id")
+        verbose_name = "Encargo"
+        verbose_name_plural = "Encargos"
+        constraints = [
+            # La base tampoco acepta lo que el formulario rechaza: nadie paga
+            # mas de lo que compro, ni se anota un encargo de cero unidades.
+            models.CheckConstraint(condition=Q(cantidad__gte=1), name="encargo_cantidad_minimo_1"),
+            models.CheckConstraint(condition=Q(pagado__lte=F("cantidad") * F("precio_unitario")),
+                                   name="encargo_pagado_no_supera_total"),
+        ]
+
+    def __str__(self):
+        return f"{self.cliente}: {self.cantidad} × {self.producto}"
+
+    @property
+    def total(self):
+        return self.cantidad * self.precio_unitario
+
+    @property
+    def saldo(self):
+        """Lo que falta por pagar, en pesos."""
+        return max(self.total - self.pagado, 0)
+
+    @property
+    def esta_pagado(self):
+        return self.saldo == 0
+
+    @property
+    def unidades_pagadas(self):
+        """Unidades completas que ya estan pagadas. Un abono de $10.000 sobre
+        panes de $8.590 paga 1 unidad, no 1,16."""
+        if self.esta_pagado:
+            return self.cantidad
+        return min(self.cantidad, self.pagado // self.precio_unitario) if self.precio_unitario else 0
+
+    @property
+    def unidades_por_cobrar(self):
+        return self.cantidad - self.unidades_pagadas

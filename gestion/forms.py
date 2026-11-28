@@ -1,10 +1,11 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
+from django.core.validators import MinValueValidator
 
 from BebesitaAPP.models import Producto
 from BebesitaAPP.models import Promocion
 
-from .models import Cliente, Componente, Compra, Pedido, PedidoItem
+from .models import Cliente, Componente, Compra, Encargo, Pedido, PedidoItem
 
 
 class GestionLoginForm(AuthenticationForm):
@@ -161,6 +162,120 @@ class PromocionForm(forms.ModelForm):
     # ModelForm lo corre solo: el error cae en el campo "hasta". Validarlo acá
     # de nuevo era duplicar la regla en dos lugares, con el riesgo de que un
     # día digan cosas distintas.
+
+
+class EncargoForm(forms.ModelForm):
+    """Un encargo: algo que se vendio fuera de la pagina (28-11-2026).
+
+    Pensado para anotar rapido desde el telefono: nombre, cuantos, a cuanto y
+    si ya pago. Lo demas (telefono, fecha, nota) es opcional.
+
+    El pago se anota como MONTO. "Ya pagó todo" es un atajo que lo iguala al
+    total, y el total lo calcula el servidor: no se confia en lo que sumo el
+    navegador. Al EDITAR ese atajo parte desmarcado a proposito: si un encargo
+    pagado sube de 3 a 4 unidades, la cuarta queda debiendose en vez de darse
+    por pagada sola.
+    """
+
+    ficha = forms.UUIDField(widget=forms.HiddenInput, required=False)
+    pagado = forms.IntegerField(
+        label="Cuánto te ha pagado", required=False, min_value=0,
+        help_text="En pesos. Déjalo en 0 si todavía no paga nada.",
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": 0, "inputmode": "numeric",
+                                        "placeholder": "0"}))
+    pago_completo = forms.BooleanField(
+        label="Ya pagó todo", required=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
+
+    class Meta:
+        model = Encargo
+        fields = ("cliente", "telefono", "producto", "cantidad", "precio_unitario", "pagado",
+                  "fecha", "entregado", "nota")
+        labels = {
+            "cliente": "Quién te lo encargó",
+            "telefono": "Su WhatsApp",
+            "producto": "Qué",
+            "cantidad": "Cuántos",
+            "precio_unitario": "Precio de cada uno",
+            "fecha": "Cuándo te lo encargó",
+            "entregado": "Ya lo entregué",
+            "nota": "Nota",
+        }
+        help_texts = {
+            "telefono": "Opcional. Con el número, el botón Cobrar abre su chat directo.",
+            "precio_unitario": "A cuánto se lo vendiste. Si después cambias el precio en la web, este no se mueve.",
+            "nota": "Opcional. Ej: paga a fin de mes, retira el viernes.",
+        }
+        widgets = {
+            "cliente": forms.TextInput(attrs={"class": "form-control", "placeholder": "Nombre",
+                                              "autocomplete": "off"}),
+            "telefono": forms.TextInput(attrs={"class": "form-control", "placeholder": "+569...",
+                                               "inputmode": "tel", "autocomplete": "off"}),
+            "producto": forms.Select(attrs={"class": "form-select"}),
+            "cantidad": forms.NumberInput(attrs={"class": "form-control", "min": 1, "inputmode": "numeric"}),
+            "precio_unitario": forms.NumberInput(attrs={"class": "form-control", "min": 1,
+                                                        "inputmode": "numeric"}),
+            "fecha": forms.DateInput(attrs={"class": "form-control", "type": "date"}, format="%Y-%m-%d"),
+            "entregado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "nota": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.es_nuevo = self.instance.pk is None
+        self.fields["fecha"].input_formats = ["%Y-%m-%d"]
+        # Un encargo de cero unidades o a precio cero no es una venta. El
+        # validador se agrega a mano: cambiar `min_value` despues de crear el
+        # campo no valida nada (solo cambia el atributo del <input>).
+        for nombre in ("cantidad", "precio_unitario"):
+            self.fields[nombre].validators.append(MinValueValidator(1))
+        # Lo que se ve en la web, mas el producto que ya tenia este encargo
+        # (puede estar oculto hoy y el encargo sigue siendo de ese producto).
+        visibles = Producto.objects.filter(visible=True, variante_de__isnull=True)
+        if not self.es_nuevo:
+            visibles = visibles | Producto.objects.filter(pk=self.instance.producto_id)
+        self.fields["producto"].queryset = visibles.order_by("nombre")
+        self.fields["producto"].empty_label = None
+        if self.es_nuevo:
+            # La ficha nace con el formulario y vuelve con el: asi dos envios
+            # del mismo formulario se reconocen como el mismo encargo.
+            self.fields["ficha"].initial = self.instance.ficha
+
+    def clean_ficha(self):
+        ficha = self.cleaned_data.get("ficha")
+        if self.es_nuevo and not ficha:
+            raise forms.ValidationError("Vuelve a abrir el formulario: le falta su identificador.")
+        return ficha
+
+    def clean(self):
+        datos = super().clean()
+        if "pagado" in datos:
+            datos["pagado"] = datos["pagado"] or 0      # vacio = todavia no paga nada
+        cantidad, precio = datos.get("cantidad"), datos.get("precio_unitario")
+        if not cantidad or not precio:
+            return datos
+        total = cantidad * precio
+        if datos.get("pago_completo"):
+            datos["pagado"] = total
+        elif datos.get("pagado", 0) > total:
+            en_pesos = f"{total:,}".replace(",", ".")
+            self.add_error("pagado", f"No puede haber pagado más que el total (${en_pesos}).")
+        return datos
+
+    def save(self, commit=True):
+        from django.utils import timezone
+
+        encargo = super().save(commit=False)
+        if self.es_nuevo:
+            encargo.ficha = self.cleaned_data["ficha"]
+        antes = 0 if self.es_nuevo else (self.initial.get("pagado") or 0)
+        if encargo.pagado == 0:
+            encargo.fecha_pago = None
+        elif encargo.pagado != antes or encargo.fecha_pago is None:
+            encargo.fecha_pago = timezone.localdate()
+        if commit:
+            encargo.save()
+        return encargo
 
 
 class ProductoForm(forms.ModelForm):

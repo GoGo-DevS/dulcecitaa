@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Cliente, Componente, Compra, Pedido, PedidoItem
+from .models import Cliente, Componente, Compra, Encargo, Pedido, PedidoItem
 
 
 @admin.register(Cliente)
@@ -46,3 +46,11 @@ class CompraAdmin(admin.ModelAdmin):
     list_display = ("fecha", "proveedor", "monto", "pedido")
     list_filter = ("fecha",)
     search_fields = ("proveedor", "detalle")
+
+
+@admin.register(Encargo)
+class EncargoAdmin(admin.ModelAdmin):
+    list_display = ("cliente", "producto", "cantidad", "precio_unitario", "pagado", "entregado", "fecha")
+    list_filter = ("entregado", "producto")
+    search_fields = ("cliente", "telefono", "nota")
+    date_hierarchy = "fecha"

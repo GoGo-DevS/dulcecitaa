@@ -338,14 +338,20 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom));
 }
 .bottom-nav a {
-    flex: 1; max-width: 140px; min-height: 56px;
+    flex: 1; min-width: 0; max-width: 140px; min-height: 56px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    color: var(--muted); text-decoration: none; font-size: .74rem; font-weight: 700;
+    color: var(--muted); text-decoration: none; font-size: .7rem; font-weight: 700;
     border-radius: 14px; position: relative;
+}
+/* 28-11-2026: el menu tiene 6 botones. En un telefono de 320 "Productos" no cabia en su casilla. */
+@media (max-width: 359px) {
+    .bottom-nav { padding-inline: .2rem; }
+    .bottom-nav a { font-size: .62rem; letter-spacing: -.02em; }
 }
 .bottom-nav i {
     display: flex; align-items: center; justify-content: center;
-    font-size: 1.25rem; width: 56px; height: 30px; border-radius: 999px;
+    /* 28-11-2026: con 6 botones, 56px fijos no caben en un telefono de 320. */
+    font-size: 1.25rem; width: min(56px, 100%); height: 30px; border-radius: 999px;
     transition: background-color .15s ease;
 }
 .bottom-nav a:hover { color: var(--navy); }

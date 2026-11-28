@@ -1,0 +1,130 @@
+{% extends "gestion/base.html" %}
+{% load plata %}
+
+{% block title %}Encargos | Gestión Dulcecita{% endblock %}
+{% block nav_encargos %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+  <h1 class="page-title">Encargos</h1>
+  <a href="{% url 'gestion:encargo_nuevo' %}" class="btn btn-dc btn-sm">
+    <i class="bi bi-plus-lg"></i> Anotar
+  </a>
+</div>
+<p class="page-lead">Lo que vendes fuera de la página: quién, cuánto y si ya te pagó.</p>
+
+{% if hay %}
+{% comment %}
+  Lo primero que contesta esta pantalla es cuánta plata falta por cobrar.
+  Vendido y pagado van al lado para que la resta se pueda comprobar a ojo.
+{% endcomment %}
+<section class="card surface-rose kpi-hero mb-3" aria-label="Lo que te deben">
+  <div class="card-body text-center py-4">
+    <div class="kpi-label">{% if resumen.por_cobrar %}Te deben{% else %}Nadie te debe{% endif %}</div>
+    <div class="kpi-value">${{ resumen.por_cobrar|pesos }}</div>
+    <div class="kpi-split">
+      <span class="kpi-chip num"><span>Vendido</span>${{ resumen.vendido|pesos }}</span>
+      <span class="kpi-chip num"><span>Pagado</span>${{ resumen.pagado|pesos }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-bag-heart"></i> En unidades</div>
+  <div class="list-group list-group-flush">
+    {% for p in resumen.productos %}
+    <div class="list-group-item">
+      <div class="item-title mb-1">{{ p.nombre }}</div>
+      <div class="enc-unidades">
+        <span><b class="num">{{ p.vendidas }}</b> vendidas</span>
+        <span><b class="num">{{ p.pagadas }}</b> pagadas</span>
+        <span><b class="num">{{ p.por_cobrar }}</b> por cobrar</span>
+        <span><b class="num">{{ p.por_entregar }}</b> por entregar</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="chip-row" role="group" aria-label="Qué encargos ver">
+  {% for v in vistas %}
+  <a href="{% url 'gestion:encargos' %}{% if v.clave != 'cobrar' %}?ver={{ v.clave }}{% endif %}"
+     class="btn btn-sm {% if ver == v.clave %}btn-dc{% else %}btn-outline-dc{% endif %}"{% if ver == v.clave %} aria-current="true"{% endif %}>{{ v.nombre }} ({{ v.n }})</a>
+  {% endfor %}
+</div>
+
+{% if filas %}
+<div class="list-group mb-3">
+  {% for e in filas %}
+  <div class="list-group-item" data-encargo="{{ e.pk }}">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="min-w-0">
+        {% comment %}
+          El nombre abre la ficha para editar. Un botón de lápiz aparte no cabía
+          en la fila de un teléfono junto a Pagó, Cobrar y Entregué.
+        {% endcomment %}
+        <a href="{% url 'gestion:encargo_editar' e.pk %}" class="item-title enc-nombre"
+           aria-label="Editar el encargo de {{ e.cliente }}">{{ e.cliente }}<i class="bi bi-pencil" aria-hidden="true"></i></a>
+        <div class="item-meta">{{ e.cantidad }} × {{ e.producto.nombre }} · {{ e.fecha|date:"j M" }}</div>
+        <div class="item-meta">{% if e.entregado %}<i class="bi bi-check2-circle"></i>Entregado{% else %}<i class="bi bi-hourglass-split"></i>Sin entregar{% endif %}{% if e.nota %} · {{ e.nota }}{% endif %}</div>
+      </div>
+      <div class="text-end flex-shrink-0">
+        {% if e.esta_pagado %}
+          <div class="item-title num">${{ e.total|pesos }}</div>
+          <span class="badge bg-success">Pagado</span>
+        {% else %}
+          <div class="item-title num">${{ e.saldo|pesos }}</div>
+          {% if e.pagado %}<span class="badge bg-warning">Abonó ${{ e.pagado|pesos }}</span>{% else %}<span class="badge bg-danger">Sin pagar</span>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+      {% if not e.esta_pagado %}
+      <form method="post" action="{% url 'gestion:encargo_pagado' e.pk %}" class="m-0"
+            onsubmit="return confirm('¿{{ e.cliente|escapejs }} pagó los ${{ e.saldo|pesos }}?');">
+        {% csrf_token %}
+        <input type="hidden" name="ver" value="{{ ver }}">
+        <button type="submit" class="btn btn-sm btn-dc"><i class="bi bi-check-lg"></i> Pagó</button>
+      </form>
+      <a href="{{ e.cobro }}" target="_blank" rel="noopener" class="btn btn-sm btn-wa">
+        <i class="bi bi-whatsapp"></i> Cobrar
+      </a>
+      {% endif %}
+      {% if not e.entregado %}
+      <form method="post" action="{% url 'gestion:encargo_entregado' e.pk %}" class="m-0">
+        {% csrf_token %}
+        <input type="hidden" name="ver" value="{{ ver }}">
+        <button type="submit" class="btn btn-sm btn-outline-dc"><i class="bi bi-box-seam"></i> Entregué</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card mb-3">
+  <div class="empty-state">
+    <i class="bi bi-cash-coin"></i>
+    {% if ver == "cobrar" %}Nadie te debe: todo lo que anotaste está pagado.{% elif ver == "pagados" %}Todavía nadie termina de pagar.{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="card mb-3">
+  <div class="empty-state">
+    <i class="bi bi-cash-coin"></i>
+    Aún no anotas encargos. Anota cada venta que hagas por WhatsApp o en persona y aquí vas a ver quién te debe.
+    <div class="mt-3"><a href="{% url 'gestion:encargo_nuevo' %}" class="btn btn-dc"><i class="bi bi-plus-lg"></i> Anotar el primero</a></div>
+  </div>
+</div>
+{% endif %}
+
+<style>
+  .enc-unidades { display: grid; grid-template-columns: repeat(2, 1fr); gap: .15rem .9rem; font-size: .9rem; color: var(--muted); }
+  .enc-unidades b { color: var(--navy-900); font-size: 1.05rem; margin-right: .2rem; }
+  @media (min-width: 576px) { .enc-unidades { grid-template-columns: repeat(4, auto); justify-content: start; gap: .15rem 1.6rem; } }
+  .enc-nombre { display: inline-block; padding: .3rem 0; text-decoration: none; }
+  .enc-nombre .bi { font-size: .8rem; color: var(--muted); margin-left: .4rem; }
+</style>
+{% endblock %}

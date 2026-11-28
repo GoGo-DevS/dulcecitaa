@@ -34,7 +34,7 @@ from BebesitaAPP.models import (PrecioCombinacion, PreguntaFrecuente, Producto, 
                                 RedireccionProducto)
 
 from .forms import ProductoForm, achicar_foto
-from .models import Componente, CostoProducto
+from .models import Componente, CostoProducto, Encargo
 from .models import PedidoItem as CajaPedidoPanel
 
 _ORDEN_TIPOS = {tipo: i for i, (tipo, _) in enumerate(Opcion.TIPOS)}
@@ -285,6 +285,11 @@ def historial(producto):
         motivos.append(f"va dentro de las cajas de {_cuantos(dentro, 'pedido', 'pedidos')} del panel")
     if CostoProducto.objects.filter(producto_id__in=ids).exists():
         motivos.append("tiene su costo por unidad cargado")
+    # 28-11-2026: lo vendido fuera de la pagina tambien es historia (y plata
+    # por cobrar). Ademas el modelo lo protege con PROTECT.
+    encargos = Encargo.objects.filter(producto_id__in=ids).count()
+    if encargos:
+        motivos.append(f"tiene {_cuantos(encargos, 'encargo anotado', 'encargos anotados')}")
     return motivos
 
 

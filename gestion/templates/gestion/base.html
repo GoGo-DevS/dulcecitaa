@@ -14,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="{% static 'gestion/panel.css' %}?v=2" rel="stylesheet">
+    <link href="{% static 'gestion/panel.css' %}?v=3" rel="stylesheet">
 </head>
 <body>
     <nav class="navbar app-bar sticky-top" aria-label="Barra principal">
@@ -34,6 +34,7 @@
                 {% if panel_corporativo %}<a href="{% url 'gestion:pedidos' %}"><i class="bi bi-receipt"></i> Pedidos</a>
                 <a href="{% url 'gestion:clientes' %}"><i class="bi bi-people"></i> Clientes</a>{% endif %}
                 <a href="{% url 'gestion:web' %}"><i class="bi bi-graph-up-arrow"></i> Ventas</a>
+                <a href="{% url 'gestion:encargos' %}"><i class="bi bi-cash-coin"></i> Encargos</a>
                 <a href="{% url 'gestion:productos' %}"><i class="bi bi-bag-heart"></i> Productos</a>
                 <a href="{% url 'gestion:promos' %}"><i class="bi bi-tag"></i> Promos</a>
                 <a href="{% url 'gestion:seo' %}"><i class="bi bi-google"></i> Google</a>
@@ -74,6 +75,12 @@
         {% endif %}
         <a href="{% url 'gestion:web' %}" class="{% block nav_web %}{% endblock %}">
             <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>Ventas
+        </a>
+        {% comment %}
+          28-11-2026: Encargos, lo que se vende fuera de la pagina y quien lo debe.
+        {% endcomment %}
+        <a href="{% url 'gestion:encargos' %}" class="{% block nav_encargos %}{% endblock %}">
+            <i class="bi bi-cash-coin" aria-hidden="true"></i>Encargos
         </a>
         {% comment %}
           15-11-2026: Productos entra al menu. El orden de esta barra y el de

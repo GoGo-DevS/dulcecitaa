@@ -25,16 +25,22 @@ from BebesitaAPP.models import PedidoItem as PedidoItemWeb
 from BebesitaAPP.models import Producto, Promocion
 
 
-def whatsapp_del_cliente(pedido):
-    """Enlace para escribirle al cliente del pedido, o "" si el telefono no sirve.
+def celular_para_whatsapp(telefono):
+    """Los digitos del telefono listos para wa.me, o "" si el numero no sirve.
 
-    El formulario acepta "+56 9 1234 5678", "912345678" o "9 1234 5678": se
-    dejan solo los digitos y a un celular chileno sin codigo se le antepone 56.
+    La gente escribe "+56 9 1234 5678", "912345678" o "9 1234 5678": se dejan
+    solo los digitos y a un celular chileno sin codigo se le antepone 56.
     """
-    digitos = re.sub(r"\D", "", pedido.telefono or "")
+    digitos = re.sub(r"\D", "", telefono or "")
     if len(digitos) == 9 and digitos.startswith("9"):
         digitos = "56" + digitos
-    if len(digitos) < 11:
+    return digitos if len(digitos) >= 11 else ""
+
+
+def whatsapp_del_cliente(pedido):
+    """Enlace para escribirle al cliente del pedido, o "" si el telefono no sirve."""
+    digitos = celular_para_whatsapp(pedido.telefono)
+    if not digitos:
         return ""
     nombre = (pedido.nombre_cliente or "").split(" ")[0]
     mensaje = f"Hola {nombre}, te escribo de {settings.BRAND_NAME} por tu pedido #{pedido.pk}."
@@ -43,6 +49,7 @@ def whatsapp_del_cliente(pedido):
 
 def inicio_tienda(request):
     """El inicio del panel cuando se usa como tienda online."""
+    from .encargos import por_cobrar_en_inicio
     from .views import _variacion
 
     ahora, hoy = timezone.now(), timezone.localdate()
@@ -73,6 +80,8 @@ def inicio_tienda(request):
         "total_pedidos": PedidoWeb.objects.count(),
         "top": top,
         "sitio": settings.SITE_URL,
+        # 28-11-2026: lo que le deben por las ventas hechas fuera de la pagina.
+        "encargos": por_cobrar_en_inicio(),
     })
 
 

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import productos, seo_panel, tienda, views
+from . import encargos, productos, seo_panel, tienda, views
 from .forms import GestionLoginForm
 
 app_name = "gestion"
@@ -68,4 +68,13 @@ urlpatterns = [
     path("web/pedidos/", tienda.ventas_lista, name="ventas"),
     path("web/pedidos/<int:pk>/", tienda.venta_detalle, name="venta_detalle"),
     path("web/seo/", seo_panel.seo, name="seo"),
+
+    # Encargos (28-11-2026): lo que se vende fuera de la pagina y quien lo debe.
+    # Pagar, entregar y eliminar solo responden a POST.
+    path("encargos/", encargos.encargos_lista, name="encargos"),
+    path("encargos/nuevo/", encargos.encargo_form, name="encargo_nuevo"),
+    path("encargos/<int:pk>/editar/", encargos.encargo_form, name="encargo_editar"),
+    path("encargos/<int:pk>/pagado/", encargos.encargo_pagado, name="encargo_pagado"),
+    path("encargos/<int:pk>/entregado/", encargos.encargo_entregado, name="encargo_entregado"),
+    path("encargos/<int:pk>/eliminar/", encargos.encargo_eliminar, name="encargo_eliminar"),
 ]

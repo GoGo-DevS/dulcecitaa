@@ -1,0 +1,161 @@
+{% extends "gestion/base.html" %}
+{% load plata %}
+
+{% block title %}{{ titulo }} | Gestión Dulcecita{% endblock %}
+{% block nav_encargos %}active{% endblock %}
+
+{% block content %}
+<a href="{% url 'gestion:encargos' %}" class="btn btn-sm btn-link text-muted ps-0 mb-1">
+  <i class="bi bi-arrow-left"></i> Encargos
+</a>
+<h1 class="page-title mb-3">{{ titulo }}</h1>
+
+{% if form.errors %}
+<div class="alert alert-error" role="alert">No se guardó. Revisa lo marcado en rojo.</div>
+{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.ficha }}
+  {% if form.ficha.errors %}<div class="alert alert-error" role="alert">{{ form.ficha.errors|striptags }}</div>{% endif %}
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.cliente.id_for_label }}">{{ form.cliente.label }} *</label>
+        {{ form.cliente }}
+        {% if form.cliente.errors %}<div class="text-danger small mt-1">{{ form.cliente.errors|striptags }}</div>{% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.producto.id_for_label }}">{{ form.producto.label }} *</label>
+        {{ form.producto }}
+        {% if form.producto.errors %}<div class="text-danger small mt-1">{{ form.producto.errors|striptags }}</div>{% endif %}
+      </div>
+
+      <div class="row g-2">
+        <div class="col-5 mb-3">
+          <label class="form-label" for="{{ form.cantidad.id_for_label }}">{{ form.cantidad.label }} *</label>
+          {{ form.cantidad }}
+          {% if form.cantidad.errors %}<div class="text-danger small mt-1">{{ form.cantidad.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-7 mb-3">
+          <label class="form-label" for="{{ form.precio_unitario.id_for_label }}">{{ form.precio_unitario.label }} ($) *</label>
+          {{ form.precio_unitario }}
+          {% if form.precio_unitario.errors %}<div class="text-danger small mt-1">{{ form.precio_unitario.errors|striptags }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="form-text mt-0">{{ form.precio_unitario.help_text }}</div>
+      {% comment %}
+        El total y lo que falta, mientras escribe. Es solo una ayuda: lo que
+        se guarda lo calcula el servidor.
+      {% endcomment %}
+      <div class="enc-total num" data-total aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-cash-coin"></i> El pago</div>
+    <div class="card-body">
+      <div class="form-check mb-2">
+        {{ form.pago_completo }}
+        <label class="form-check-label" for="{{ form.pago_completo.id_for_label }}">{{ form.pago_completo.label }}</label>
+      </div>
+      <div class="mb-0">
+        <label class="form-label" for="{{ form.pagado.id_for_label }}">{{ form.pagado.label }} ($)</label>
+        {{ form.pagado }}
+        <div class="form-text">{{ form.pagado.help_text }}</div>
+        {% if form.pagado.errors %}<div class="text-danger small mt-1">{{ form.pagado.errors|striptags }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="form-check mb-3">
+        {{ form.entregado }}
+        <label class="form-check-label" for="{{ form.entregado.id_for_label }}">{{ form.entregado.label }}</label>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.telefono.id_for_label }}">{{ form.telefono.label }}</label>
+        {{ form.telefono }}
+        <div class="form-text">{{ form.telefono.help_text }}</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
+        {{ form.fecha }}
+        {% if form.fecha.errors %}<div class="text-danger small mt-1">{{ form.fecha.errors|striptags }}</div>{% endif %}
+      </div>
+
+      <div class="mb-0">
+        <label class="form-label" for="{{ form.nota.id_for_label }}">{{ form.nota.label }}</label>
+        {{ form.nota }}
+        <div class="form-text">{{ form.nota.help_text }}</div>
+      </div>
+    </div>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors|striptags }}</div>
+  {% endif %}
+
+  <div class="d-grid gap-2 mb-3">
+    <button type="submit" class="btn btn-dc"><i class="bi bi-check-lg"></i> Guardar</button>
+    {% if not encargo %}
+    <button type="submit" name="otro" value="1" class="btn btn-outline-dc"><i class="bi bi-plus-lg"></i> Guardar y anotar otro</button>
+    {% endif %}
+    <a href="{% url 'gestion:encargos' %}" class="btn btn-link">Cancelar</a>
+  </div>
+</form>
+
+{% if encargo %}
+<form method="post" action="{% url 'gestion:encargo_eliminar' encargo.pk %}" class="mb-3"
+      onsubmit="return confirm('¿Eliminar este encargo? No se puede deshacer.');">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-link text-danger"><i class="bi bi-trash"></i> Eliminar este encargo</button>
+</form>
+{% endif %}
+
+{{ precios|json_script:"precios-encargo" }}
+<script>
+  // Total y saldo mientras escribe, y el precio de lista al cambiar de producto.
+  // Sin este script el formulario funciona igual: el servidor calcula todo.
+  (function () {
+    var cantidad = document.getElementById('{{ form.cantidad.id_for_label }}');
+    var precio = document.getElementById('{{ form.precio_unitario.id_for_label }}');
+    var pagado = document.getElementById('{{ form.pagado.id_for_label }}');
+    var todo = document.getElementById('{{ form.pago_completo.id_for_label }}');
+    var producto = document.getElementById('{{ form.producto.id_for_label }}');
+    var caja = document.querySelector('[data-total]');
+    if (!cantidad || !precio || !pagado || !todo || !producto || !caja) return;
+    var precios = JSON.parse(document.getElementById('precios-encargo').textContent);
+    // Al editar, el precio es el que se acordó con esa persona: no se pisa.
+    var precioFijo = {% if encargo %}true{% else %}false{% endif %};
+    function pesos(n) { return '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+    function numero(campo) { return Math.max(parseInt(campo.value, 10) || 0, 0); }
+    function pintar() {
+      var total = numero(cantidad) * numero(precio);
+      pagado.readOnly = todo.checked;
+      if (todo.checked) pagado.value = total;
+      if (!total) { caja.textContent = ''; return; }
+      var falta = total - numero(pagado);
+      caja.textContent = 'Total ' + pesos(total) + (falta > 0 ? ' · quedan ' + pesos(falta) + ' por pagar'
+        : falta === 0 ? ' · pagado completo' : ' · eso es más que el total');
+    }
+    precio.addEventListener('input', function () { precioFijo = true; pintar(); });
+    producto.addEventListener('change', function () {
+      if (!precioFijo && precios[producto.value]) precio.value = precios[producto.value];
+      pintar();
+    });
+    [cantidad, pagado].forEach(function (campo) { campo.addEventListener('input', pintar); });
+    todo.addEventListener('change', pintar);
+    pintar();
+  })();
+</script>
+
+<style>
+  .enc-total { margin-top: .6rem; font-weight: 800; color: var(--navy-900); min-height: 1.5em; }
+</style>
+{% endblock %}

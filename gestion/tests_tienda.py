@@ -58,9 +58,11 @@ class MenuTests(_Panel):
             self.assertNotIn("Clientes", barra)
             self.assertNotIn(reverse("gestion:pedidos"), barra)
             self.assertNotIn(reverse("gestion:clientes"), barra)
-            posiciones = [barra.index(nombre) for nombre in ("Inicio", "Ventas", "Productos", "Promos", "Google")]
+            # 28-11-2026: entra Encargos (lo vendido fuera de la pagina), despues de Ventas.
+            posiciones = [barra.index(nombre)
+                          for nombre in ("Inicio", "Ventas", "Encargos", "Productos", "Promos", "Google")]
             self.assertEqual(posiciones, sorted(posiciones))
-            self.assertEqual(barra.count("<a "), 5)
+            self.assertEqual(barra.count("<a "), 6)
 
     def test_las_dos_barras_tienen_los_mismos_enlaces_en_el_mismo_orden(self):
         import re
@@ -75,11 +77,12 @@ class MenuTests(_Panel):
         for barra in self._menus(html):
             self.assertIn(reverse("gestion:pedidos"), barra)
             self.assertIn(reverse("gestion:clientes"), barra)
-            self.assertEqual(barra.count("<a "), 7)
+            self.assertEqual(barra.count("<a "), 8)
 
     def test_cada_seccion_marca_su_boton(self):
         casos = {reverse("gestion:dashboard"): "Inicio", reverse("gestion:web"): "Ventas",
-                 reverse("gestion:ventas"): "Ventas", reverse("gestion:productos"): "Productos",
+                 reverse("gestion:ventas"): "Ventas", reverse("gestion:encargos"): "Encargos",
+                 reverse("gestion:productos"): "Productos",
                  reverse("gestion:promos"): "Promos", reverse("gestion:seo"): "Google"}
         for url, nombre in casos.items():
             _, abajo = self._menus(self.client.get(url).content.decode())
