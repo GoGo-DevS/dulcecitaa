@@ -144,7 +144,10 @@ class FichasCuantoCuestanTests(_Catalogo):
             self.assertIn("Santiago", parrafos, slug)
             self.assertIn("por mayor", parrafos.lower(), slug)
             self.assertIn("WhatsApp", parrafos, slug)
-        barquillos = self.client.get("/productos/barquillos-rellenos-banados-en-chocolate/").content.decode()
+        # 01-12-2026: "Por mayor" pasa a ser un enlace a /por-mayor/; el texto a la
+        # vista es el mismo, por eso se compara sin etiquetas.
+        barquillos = re.sub(r"<[^>]+>", "", self.client.get(
+            "/productos/barquillos-rellenos-banados-en-chocolate/").content.decode())
         self.assertIn("Por mayor, desde 20 unidades al mismo precio por unidad.", barquillos)
 
     def test_lo_que_la_duena_no_confirmo_no_aparece_en_las_fichas(self):

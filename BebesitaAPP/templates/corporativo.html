@@ -33,7 +33,8 @@
     <div class="corp-texto" data-reveal-item>
       <p class="eyebrow">Venta corporativa</p>
       <h1>Dulces corporativos para tu empresa, con tu marca</h1>
-      <p class="nav-bajada">Alfajores, cuchuflís y barquillos hechos a mano, en box con tu logo. Por mayor desde {{ por_mayor_desde }} unidades.</p>
+      {% comment %}01-12-2026: "Por mayor" enlaza a /por-mayor/ (comprar cantidad sin logo, al precio del catálogo). Sin palabras nuevas: esta página se acortó a pedido de Diego el 16-11.{% endcomment %}
+      <p class="nav-bajada">Alfajores, cuchuflís y barquillos hechos a mano, en box con tu logo. <a href="{% url 'por_mayor' %}">Por mayor</a> desde {{ por_mayor_desde }} unidades.</p>
       <div class="hero-actions">
         <a href="#cotizar" class="btn-main">Pedir cotización</a>
         {% if whatsapp_corporativo %}<a href="{{ whatsapp_corporativo }}" class="btn-ghost" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>{% endif %}

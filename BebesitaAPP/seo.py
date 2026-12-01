@@ -186,6 +186,38 @@ def schema_catalogo(productos):
     ]})
 
 
+def schema_por_mayor(productos, preguntas):
+    """ItemList de las fichas, migas y las preguntas visibles de /por-mayor/ (01-12-2026).
+
+    Sin Offer ni Product propios: el precio de cada dulce vive en SU ficha, que
+    ya lo declara con Product + Offer. Repetirlo aqui seria declarar el mismo
+    producto en dos paginas. El ItemList solo dice que fichas resume esta
+    pagina, y el FAQPage lleva exactamente las preguntas que se ven.
+    """
+    from . import fichas_seo
+
+    ruta = reverse("por_mayor")
+    grafo = [
+        {"@type": "ItemList", "name": f"Dulces por mayor de {settings.BRAND_NAME}",
+         "itemListElement": [
+             {"@type": "ListItem", "position": i, "name": fichas_seo.ancla(p),
+              "url": _abs(p.get_absolute_url())}
+             for i, p in enumerate(productos, start=1)]},
+        migas([("Por mayor", ruta)]),
+    ]
+    if preguntas:
+        grafo.append({
+            "@type": "FAQPage",
+            "@id": _abs(ruta) + "#preguntas",
+            "mainEntity": [
+                {"@type": "Question", "name": p.pregunta,
+                 "acceptedAnswer": {"@type": "Answer", "text": strip_tags(p.respuesta).strip()}}
+                for p in preguntas
+            ],
+        })
+    return json_ld({"@context": "https://schema.org", "@graph": grafo})
+
+
 def migas(tramos):
     """BreadcrumbList desde [(nombre, ruta)], siempre partiendo en Inicio."""
     todos = [("Inicio", "/")] + list(tramos)
@@ -211,8 +243,8 @@ class _SitemapBase(Sitemap):
 class PaginasSitemap(_SitemapBase):
     changefreq = "weekly"
     # /links/ no va: es la pagina de la bio de Instagram y lleva noindex.
-    PAGINAS = [("home", 1.0), ("productos", 0.9), ("arma_tu_box", 0.8), ("corporativo", 0.8),
-               ("navidad", 0.8), ("delivery", 0.6), ("contacto", 0.5)]
+    PAGINAS = [("home", 1.0), ("productos", 0.9), ("por_mayor", 0.8), ("arma_tu_box", 0.8),
+               ("corporativo", 0.8), ("navidad", 0.8), ("delivery", 0.6), ("contacto", 0.5)]
 
     def items(self):
         return [nombre for nombre, _ in self.PAGINAS]

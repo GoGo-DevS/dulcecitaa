@@ -39,6 +39,7 @@ DESCRIPCION_PRODUCTO_MIN = 80
 PAGINAS_FIJAS = [
     ("Portada", "home"),
     ("Catálogo", "productos"),
+    ("Por mayor", "por_mayor"),
     ("Navidad", "navidad"),
     ("Arma tu box", "arma_tu_box"),
     ("Venta corporativa", "corporativo"),

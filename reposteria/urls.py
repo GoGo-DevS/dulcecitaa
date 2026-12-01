@@ -20,6 +20,7 @@ urlpatterns = [
     path('manifest.webmanifest', seo.manifest, name='manifest'),
 
     path('productos/', views.productos, name='productos'),
+    path('por-mayor/', views.por_mayor, name='por_mayor'),
     path('corporativo/', views.corporativo, name='corporativo'),
     path('contacto/', views.contacto, name='contacto'),
     path('delivery/', views.delivery, name='delivery'),

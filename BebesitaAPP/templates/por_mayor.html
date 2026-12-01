@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static fichas fotos plata %}
+{% block schema %}<script type="application/ld+json">{{ schema }}</script>{% endblock %}
+{% comment %}
+  01-12-2026 (tanda SEO semanal): "por mayor" estaba repartido en cuatro fichas
+  y el catalogo, y ninguna pagina lo ganaba (Search Console, 28 dias:
+  "cuchuflis por mayor", "alfajores artesanales por mayor", "barquillos
+  rellenos al por mayor", "cuchufli por mayor"; 13 impresiones, 0 clics). El
+  autocompletado de Google repite "<dulce> por mayor santiago".
+
+  REGLA: solo lo que dulcecita.cl ya publica. Por mayor desde 20 al mismo
+  precio por unidad (la duena, 19-10), los cuchuflis desde 30 (su minimo de
+  venta), transferencia y boleta, Maipu, Santiago y Paket, las horas de salida.
+  Descuento por cantidad, IVA, factura y plazos para cientos de unidades NO
+  van: la duena no los ha confirmado.
+{% endcomment %}
+{% block title %}Alfajores y cuchuflís por mayor en Santiago | {{ site_brand }}{% endblock %}
+{% block meta_description %}Alfajores, cuchuflís y barquillos artesanales por mayor, desde {{ por_mayor_desde }} unidades al precio del catálogo. Hechos a mano en Santiago, con despacho a todo Chile.{% endblock %}
+{% block og_title %}Alfajores y cuchuflís por mayor en Santiago | {{ site_brand }}{% endblock %}
+{% block og_description %}Alfajores, cuchuflís y barquillos artesanales por mayor, al mismo precio por unidad del catálogo. Despacho a todo Chile.{% endblock %}
+{% block twitter_title %}Alfajores y cuchuflís por mayor en Santiago | {{ site_brand }}{% endblock %}
+{% block twitter_description %}Alfajores, cuchuflís y barquillos artesanales por mayor, al mismo precio por unidad del catálogo. Despacho a todo Chile.{% endblock %}
+
+{% block content %}
+{% comment %}
+  Mismas piezas que /navidad/ y /corporativo/ (corp-blanco, nav-intro,
+  nav-grid, nav-card): ningun estilo nuevo.
+{% endcomment %}
+<div class="corp-blanco">
+<section class="container corp-seccion nav-portada">
+  <div class="corp-intro corp-intro--texto-primero nav-intro">
+    <div class="corp-texto" data-reveal-item>
+      <p class="eyebrow">Por mayor</p>
+      <h1>Alfajores, cuchuflís y barquillos artesanales por mayor</h1>
+      <p class="nav-bajada">Desde {{ por_mayor_desde }} unidades por producto{% if por_mayor_propios %} ({{ por_mayor_propios }}){% endif %}, al mismo precio por unidad del catálogo. Hechos a mano en Santiago, con despacho a todo Chile.</p>
+      <div class="hero-actions">
+        <a href="#precios" class="btn-main">Ver los precios</a>
+        {% if whatsapp_por_mayor %}<a href="{{ whatsapp_por_mayor }}" class="btn-ghost" target="_blank" rel="noopener">Pedir por WhatsApp</a>{% endif %}
+      </div>
+    </div>
+    <figure class="corp-foto corp-foto--doble" data-reveal-item>
+      <img class="corp-foto__principal" src="{% static 'img/galeria/rellenos-manjar-bandeja.webp' %}" alt="Barquillos rellenos de manjar, recién armados" fetchpriority="high" decoding="async" width="900" height="675">
+      <img class="corp-foto__segunda" src="{% static 'img/galeria/barquillos-envueltos.webp' %}" alt="Barquillos envueltos con cordel en un canasto" loading="lazy" decoding="async" width="506" height="900">
+    </figure>
+  </div>
+</section>
+
+{% if productos_por_mayor %}
+{% comment %}
+  Una tarjeta por dulce, enlazada a su ficha: el precio por unidad sale de la
+  base (el mismo del carrito, con la promocion vigente si hay) y el minimo por
+  mayor de fichas_seo.por_mayor_desde.
+{% endcomment %}
+<section class="container nav-regalos" id="precios" aria-label="Qué vendemos por mayor">
+  <div class="nav-grid">
+    {% for p in productos_por_mayor %}
+    <article class="nav-card">
+      {% if p.imagen %}<img class="nav-card__foto" src="{{ p.imagen.url|foto:720 }}" alt="{{ p|ancla }}" loading="lazy" decoding="async" width="720" height="540">{% endif %}
+      <div class="nav-card__cuerpo">
+        <h2>{{ p|ancla }} por mayor</h2>
+        <p>${{ p.precio_desde|pesos }} {{ p.unidad_venta }}. Por mayor, desde {{ p.por_mayor }} unidades.</p>
+        <a href="{{ p.get_absolute_url }}" class="btn-main">Ver {{ p|ancla|lower }}</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="nav-empresa">¿Quieres mezclar varios en una sola caja? <a href="{% url 'arma_tu_box' %}">Arma tu box</a>.</p>
+</section>
+{% endif %}
+
+<section class="section-soft" id="preguntas">
+  <div class="container">
+    <div class="section-head section-head-center">
+      <p class="eyebrow">Por mayor</p>
+      <h2>Cómo funciona la compra por mayor</h2>
+    </div>
+    <div class="faq-list">
+      {% for faq in preguntas %}
+      <article class="faq-item surface-card">
+        <h3>{{ faq.pregunta }}</h3>
+        <p class="mb-0">{{ faq.respuesta }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="container corp-seccion">
+  <h2>¿Listo para pedir?</h2>
+  <p>Agrega los dulces al carrito con la cantidad que necesitas, o escríbenos si tienes dudas. Si es con el logo de tu empresa, cotízalo en <a href="{% url 'corporativo' %}">venta corporativa</a>.</p>
+  <div class="hero-actions">
+    <a href="{% url 'productos' %}" class="btn-main">Ver el catálogo</a>
+    {% if whatsapp_por_mayor %}<a href="{{ whatsapp_por_mayor }}" class="btn-ghost" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>{% endif %}
+  </div>
+</section>
+</div>
+{% endblock %}

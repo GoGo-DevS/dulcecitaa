@@ -312,6 +312,37 @@ def corporativo(request):
     })
 
 
+def por_mayor(request):
+    """Compra por mayor (01-12-2026, tanda SEO semanal).
+
+    Las busquedas "alfajores / cuchuflis / barquillos por mayor" se repartian
+    entre cuatro fichas y el catalogo, y ninguna las ganaba (13 impresiones y 0
+    clics en 28 dias, Search Console). Esta pagina responde la pregunta propia
+    de quien compra cantidad para su negocio o su evento: que se vende por
+    mayor, desde cuantas unidades, a que precio, como se paga y como llega.
+
+    Solo los dulces del box (en_box): la torta se vende por torta y el pan de
+    pascua no tiene precio por cantidad confirmado. El minimo de cada uno sale
+    de fichas_seo.por_mayor_desde (20, o mas si su minimo de venta es mayor) y
+    el precio de la base, el mismo del carrito: nada escrito a mano.
+    """
+    productos = list(Producto.objects.filter(visible=True, disponible=True, variante_de__isnull=True,
+                                             en_box=True)
+                     .prefetch_related("precios_combinacion").order_by("orden", "nombre"))
+    for p in productos:
+        p.unidad_venta = fichas_seo.unidad_de_venta(p)
+        p.por_mayor = fichas_seo.por_mayor_desde(p)
+    preguntas = fichas_seo.preguntas_por_mayor(productos)
+    return render(request, "por_mayor.html", {
+        "productos_por_mayor": productos,
+        "por_mayor_propios": fichas_seo.por_mayor_propios(productos),
+        "preguntas": preguntas,
+        "schema": seo.schema_por_mayor(productos, preguntas),
+        "whatsapp_por_mayor": _whatsapp_con_texto(
+            f"Hola {settings.BRAND_NAME}, quiero hacer un pedido por mayor."),
+    })
+
+
 def contacto(request):
     if request.method == "POST":
         form = ContactoForm(request.POST)

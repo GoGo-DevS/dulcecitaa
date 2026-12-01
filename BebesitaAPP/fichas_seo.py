@@ -331,6 +331,62 @@ def minimos_propios(productos):
                      for minimo, nombres in sorted(por_minimo.items()))
 
 
+def por_mayor_propios(productos):
+    """"cuchuflís bañados y cuchuflís rellenos, desde 30", o "" si no hay (01-12-2026).
+
+    Los productos cuyo por mayor parte MAS arriba de POR_MAYOR_DESDE porque su
+    minimo de venta ya es mayor (ver por_mayor_desde). /por-mayor/ dice "desde
+    20 unidades por producto"; sin esta salvedad, la frase no es cierta para
+    los cuchuflis. Sale de la base: si la duena cambia un minimo en el panel,
+    la frase cambia sola.
+    """
+    por_desde = {}
+    for p in productos:
+        desde = por_mayor_desde(p)
+        if desde > POR_MAYOR_DESDE:
+            por_desde.setdefault(desde, []).append(p.nombre.lower())
+    return "; ".join(f"{_enumerar(nombres)}, desde {desde}"
+                     for desde, nombres in sorted(por_desde.items()))
+
+
+def preguntas_por_mayor(productos):
+    """Las preguntas visibles de /por-mayor/ y su FAQPage (01-12-2026).
+
+    UNA sola lista para la pagina y para el schema, igual que en las fichas.
+    Cada respuesta repite algo que dulcecita.cl YA publica: por mayor desde 20
+    al mismo precio por unidad (respuesta de la duena del 19-10), transferencia
+    y boleta (carrito, checkout y /corporativo/), Maipu, otras comunas y Paket
+    (/delivery/), las horas de salida y el plazo propio de los pedidos grandes
+    (/corporativo/).
+
+    NO va "¿Hay descuento por cantidad?": la duena no lo ha confirmado y queda
+    como pregunta para ella en la tanda del 01-12. Tampoco van "¿Cuánto duran?"
+    ni "¿Se pueden personalizar?": ya estan en cada ficha, y la misma pregunta
+    en dos paginas compite consigo misma.
+    """
+    horas = getattr(settings, "DESPACHO_HORAS", 48)
+    propios = por_mayor_propios(productos)
+    salvedad = f"; {propios}" if propios else ""
+    return [
+        _Pregunta("¿Desde cuántas unidades es por mayor?",
+                  f"Desde {POR_MAYOR_DESDE} unidades por producto{salvedad}."),
+        _Pregunta("¿Cuánto cuesta comprar por mayor?",
+                  "El mismo precio por unidad del catálogo. Lo ves en cada producto y el total "
+                  "aparece en el carrito, sin cotizar."),
+        _Pregunta("¿Cómo se paga?",
+                  "Por transferencia, al confirmar el pedido. Emitimos boleta por el total."),
+        _Pregunta("¿Cómo llega el pedido?",
+                  "En Maipú lo retiras o te lo llevamos a tu casa; para otras comunas de Santiago "
+                  "coordinamos la entrega por WhatsApp y te cotizamos el envío, y a regiones viaja "
+                  f"por Paket con seguimiento. Un pedido normal sale {horas} horas después del pago; "
+                  "los pedidos grandes se cotizan con su propio plazo de producción."),
+        _Pregunta("¿En qué se diferencia de la venta corporativa?",
+                  "La venta corporativa es para empresas que quieren su logo o su marca en el "
+                  "empaque: se cotiza y tiene su propio plazo. Por mayor compras directo los dulces "
+                  "del catálogo, a su precio."),
+    ]
+
+
 class _Pregunta:
     def __init__(self, pregunta, respuesta):
         self.pregunta, self.respuesta = pregunta, respuesta

@@ -78,8 +78,8 @@ class GoogleTests(_Panel):
         self.assertIn("https://dulcecita.cl/productos/alfajores/", ficha)
         self.assertIn("Alfajores artesanales para regalar desde $1.590 | Dulcecita", ficha)
         self.assertIn("ideales para regalar", ficha)
-        # Las 7 paginas fijas y las 3 fichas visibles.
-        self.assertEqual(html.count('<article class="card mb-3 seo-pagina">'), 10)
+        # Las 8 paginas fijas (desde el 01-12-2026, con /por-mayor/) y las 3 fichas visibles.
+        self.assertEqual(html.count('<article class="card mb-3 seo-pagina">'), 11)
 
     def test_el_titulo_y_la_descripcion_son_los_de_la_pagina_real(self):
         publica = self.client_class().get("/productos/alfajores/").content.decode()
