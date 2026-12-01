@@ -40,8 +40,12 @@
         {% if whatsapp_por_mayor %}<a href="{{ whatsapp_por_mayor }}" class="btn-ghost" target="_blank" rel="noopener">Pedir por WhatsApp</a>{% endif %}
       </div>
     </div>
+    {% comment %}
+      La bandeja de alfajores dice "cantidad" sin repetir la foto de ninguna
+      tarjeta de abajo (la de los rellenos en bandeja es la misma de su ficha).
+    {% endcomment %}
     <figure class="corp-foto corp-foto--doble" data-reveal-item>
-      <img class="corp-foto__principal" src="{% static 'img/galeria/rellenos-manjar-bandeja.webp' %}" alt="Barquillos rellenos de manjar, recién armados" fetchpriority="high" decoding="async" width="900" height="675">
+      <img class="corp-foto__principal" src="{% static 'img/galeria/alfajores-hilo-blanco.webp' %}" alt="Bandeja de alfajores con hilo de chocolate blanco" fetchpriority="high" decoding="async" width="675" height="900">
       <img class="corp-foto__segunda" src="{% static 'img/galeria/barquillos-envueltos.webp' %}" alt="Barquillos envueltos con cordel en un canasto" loading="lazy" decoding="async" width="506" height="900">
     </figure>
   </div>
