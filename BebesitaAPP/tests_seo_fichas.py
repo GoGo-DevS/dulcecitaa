@@ -241,8 +241,9 @@ class Tanda1SeoTests(TestCase):
 
     def test_titles_y_descriptions_con_la_intencion_y_dentro_del_largo(self):
         esperados = {
-            "/productos/": ("Alfajores y cuchuflís por mayor en Santiago | Dulcecita",
-                            "<h1>Alfajores, barquillos y cuchuflís por mayor</h1>"),
+            # 01-12-2026: "por mayor" pasa a /por-mayor/ (tests_por_mayor_0112.py).
+            "/productos/": ("Catálogo de alfajores, barquillos y cuchuflís | Dulcecita",
+                            "<h1>Catálogo de alfajores, barquillos y cuchuflís</h1>"),
             "/corporativo/": ("Dulces corporativos y regalos de fin de año | Dulcecita",
                               "<h1>Dulces corporativos para tu empresa, con tu marca</h1>"),
             "/arma-tu-box/": ("Box de dulces para regalar, armado a tu gusto | Dulcecita",
@@ -256,7 +257,9 @@ class Tanda1SeoTests(TestCase):
             self.assertIn(h1, html, ruta)
             self.assertNotIn("{% comment", html)
 
-    def test_el_catalogo_dice_por_mayor_como_promete_su_title(self):
+    def test_el_catalogo_sigue_diciendo_desde_cuanto_es_por_mayor(self):
+        # 01-12-2026: el title ya no dice "por mayor" (lo tiene /por-mayor/), pero
+        # quien llega al catalogo sigue viendo el minimo antes de elegir.
         html = self.client.get("/productos/").content.decode()
         self.assertIn("Venta por mayor desde 20 unidades", html)
 
@@ -343,16 +346,19 @@ class TandaDemanda0211Tests(TestCase):
             self.combos[(tam.nombre, cob.nombre)] = pc
 
     # --- 1. catalogo -------------------------------------------------------
-    def test_catalogo_title_h1_y_meta_por_mayor_en_santiago(self):
+    def test_catalogo_title_h1_y_meta_de_catalogo(self):
+        # 01-12-2026: el catalogo era "por mayor en Santiago" desde el 02-11; ahora esa
+        # busqueda tiene su pagina (/por-mayor/) y el catalogo no compite con ella.
         html = self.client.get("/productos/").content.decode()
-        self.assertEqual(_title(html), "Alfajores y cuchuflís por mayor en Santiago | Dulcecita")
+        self.assertEqual(_title(html), "Catálogo de alfajores, barquillos y cuchuflís | Dulcecita")
         self.assertLessEqual(len(_title(html)), 60)
         meta = _meta(html)
         self.assertLessEqual(len(meta), 155)
-        for dato in ("por mayor", "Santiago", "10 unidades", "todo Chile"):
+        for dato in ("precios a la vista", "Santiago", "10 unidades", "todo Chile"):
             self.assertIn(dato, meta)
-        self.assertIn("<h1>Alfajores, barquillos y cuchuflís por mayor</h1>", html)
-        self.assertIn('<meta property="og:title" content="Alfajores y cuchuflís por mayor en Santiago | Dulcecita">',
+        self.assertNotIn("por mayor", meta)
+        self.assertIn("<h1>Catálogo de alfajores, barquillos y cuchuflís</h1>", html)
+        self.assertIn('<meta property="og:title" content="Catálogo de alfajores, barquillos y cuchuflís | Dulcecita">',
                       html)
 
     def test_catalogo_y_portada_no_compiten_por_la_misma_frase(self):
@@ -364,13 +370,15 @@ class TandaDemanda0211Tests(TestCase):
 
     def test_catalogo_responde_como_comprar_por_mayor_con_lo_ya_publicado(self):
         cuerpo = self.client.get("/productos/").content.decode().split("<footer", 1)[0]
-        self.assertIn("<h2>Cómo comprar por mayor</h2>", cuerpo)
+        # 01-12-2026: "Cómo comprar" (antes "... por mayor"), y "Por mayor" enlaza a su pagina.
+        self.assertIn("<h2>Cómo comprar</h2>", cuerpo)
         for dato in ("Desde 10 unidades por producto", "desde 20 unidades",
                      "al mismo precio por unidad", "Boleta por el total del pedido", "Paket",
                      "coordina por WhatsApp", "Sale 48 horas después del pago"):
             self.assertIn(dato, cuerpo)
-        bloque = cuerpo.split("<h2>Cómo comprar por mayor</h2>", 1)[1].split("</section>", 1)[0]
+        bloque = cuerpo.split("<h2>Cómo comprar</h2>", 1)[1].split("</section>", 1)[0]
         self.assertIn('href="/corporativo/"', bloque)
+        self.assertIn('<a href="/por-mayor/">Por mayor</a>, desde 20 unidades', bloque)
         # Lo que la duena no confirmo no se publica.
         for invento in ("IVA", "factura", "descuento por volumen", "precio mayorista", "días hábiles"):
             self.assertNotIn(invento, bloque)

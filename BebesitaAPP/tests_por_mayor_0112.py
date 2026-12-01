@@ -120,9 +120,11 @@ class PorMayorTests(_Catalogo):
         self.assertLessEqual(montos, de_la_base)
 
     def test_lo_que_la_duena_no_confirmo_no_se_publica(self):
+        # 01-12-2026, Tamara por WhatsApp: por mayor AL PRECIO DEL CATALOGO, sin descuento.
+        # La pagina no dice "descuento" ni "precio especial", ni siquiera para negarlo.
         cuerpo = _cuerpo(self._html()).lower()
-        for invento in ("descuento", "iva", "factura", "precio mayorista", "rebaja", "envío gratis",
-                        "días hábiles", "revender", "reventa"):
+        for invento in ("descuento", "precio especial", "iva", "factura", "precio mayorista", "rebaja",
+                        "envío gratis", "días hábiles", "revender", "reventa"):
             self.assertIsNone(re.search(rf"\b{invento}\b", cuerpo), invento)
 
     def test_dice_como_se_paga_y_como_llega_con_lo_ya_publicado(self):
@@ -200,3 +202,37 @@ class PorMayorTests(_Catalogo):
         self.assertEqual(enlazar_por_mayor("<b>x</b> se venden por mayor y por mayor"),
                          '&lt;b&gt;x&lt;/b&gt; se venden <a href="/por-mayor/">por mayor</a> y por mayor')
         self.assertEqual(enlazar_por_mayor("Sin la frase."), "Sin la frase.")
+
+
+@override_settings(MINIMO_UNIDADES=10, DESPACHO_HORAS=48, BRAND_NAME="Dulcecita", SITE_URL="https://dulcecita.cl")
+class UnaSolaUrlParaPorMayorTests(_Catalogo):
+    """Una URL por intencion: "por mayor" en el title y el H1 solo en /por-mayor/.
+
+    Desde el 02-11 el catalogo se titulaba "Alfajores y cuchuflis por mayor en
+    Santiago". Con /por-mayor/ eso eran dos paginas con el mismo title para la
+    misma busqueda. El catalogo pasa a "Catalogo de alfajores, barquillos y
+    cuchuflis" y enlaza a /por-mayor/. Sobre 97b571e esta clase falla.
+    """
+
+    def _rutas_del_sitemap(self):
+        from django.urls import reverse
+
+        from .seo import PaginasSitemap, ProductosSitemap
+        return ([reverse(n) for n in PaginasSitemap().items()]
+                + [p.get_absolute_url() for p in ProductosSitemap().items()])
+
+    def test_solo_por_mayor_dice_por_mayor_en_su_title_y_su_h1(self):
+        con_title, con_h1 = [], []
+        for ruta in self._rutas_del_sitemap():
+            html = self.client.get(ruta).content.decode()
+            if "por mayor" in _title(html).lower():
+                con_title.append(ruta)
+            if any("por mayor" in h.lower() for h in re.findall(r"<h1[^>]*>(.*?)</h1>", html, re.S)):
+                con_h1.append(ruta)
+        self.assertEqual(con_title, ["/por-mayor/"])
+        self.assertEqual(con_h1, ["/por-mayor/"])
+
+    def test_el_catalogo_enlaza_a_por_mayor_desde_como_comprar(self):
+        cuerpo = _cuerpo(self.client.get("/productos/").content.decode())
+        bloque = cuerpo.split("<h2>Cómo comprar</h2>", 1)[1].split("</section>", 1)[0]
+        self.assertIn('<a href="/por-mayor/">Por mayor</a>', bloque)

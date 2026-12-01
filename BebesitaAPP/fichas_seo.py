@@ -359,8 +359,10 @@ def preguntas_por_mayor(productos):
     (/delivery/), las horas de salida y el plazo propio de los pedidos grandes
     (/corporativo/).
 
-    NO va "¿Hay descuento por cantidad?": la duena no lo ha confirmado y queda
-    como pregunta para ella en la tanda del 01-12. Tampoco van "¿Cuánto duran?"
+    Sin descuento por cantidad: la duena lo confirmo por WhatsApp el 01-12-2026
+    (por mayor desde 20 AL PRECIO DEL CATALOGO). Por eso la respuesta dice "el
+    mismo precio por unidad del catalogo" y la pagina no usa "descuento" ni
+    "precio especial": ni para negarlo, para no sugerirlo. No van "¿Cuánto duran?"
     ni "¿Se pueden personalizar?": ya estan en cada ficha, y la misma pregunta
     en dos paginas compite consigo misma.
     """

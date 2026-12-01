@@ -73,7 +73,7 @@ class GoogleTests(_Panel):
         html = self._html()
         catalogo = self._tarjeta(html, "Catálogo")
         self.assertIn("https://dulcecita.cl/productos/", catalogo)
-        self.assertIn("Alfajores y cuchuflís por mayor en Santiago | Dulcecita", catalogo)
+        self.assertIn("Catálogo de alfajores, barquillos y cuchuflís | Dulcecita", catalogo)
         ficha = self._tarjeta(html, "Alfajores")
         self.assertIn("https://dulcecita.cl/productos/alfajores/", ficha)
         self.assertIn("Alfajores artesanales para regalar desde $1.590 | Dulcecita", ficha)

@@ -11,10 +11,17 @@
   ("Alfajores, barquillos y cuchuflis artesanales"): dos URL para la misma
   busqueda compiten entre si. La portada se queda con la marca y lo
   artesanal; el catalogo, con "por mayor" y el precio.
+
+  01-12-2026: "por mayor" tiene ahora su propia pagina (/por-mayor/), que
+  responde la compra por cantidad. Si el catalogo siguiera titulado "por mayor
+  en Santiago", serian dos URL con el mismo title para la misma busqueda. En
+  28 dias el catalogo recibio solo 4 impresiones de "cuchuflis por mayor"
+  (posicion 14,5); el resto fue la marca, que no depende del title. El
+  catalogo queda como catalogo y enlaza a /por-mayor/.
 {% endcomment %}
-{% block title %}Alfajores y cuchuflís por mayor en Santiago | {{ site_brand }}{% endblock %}
-{% block meta_description %}Alfajores, barquillos y cuchuflís artesanales por mayor, con precios a la vista. Desde {{ minimo_unidades }} unidades, entrega en Santiago y despacho a todo Chile.{% endblock %}
-{% block og_title %}Alfajores y cuchuflís por mayor en Santiago | {{ site_brand }}{% endblock %}
+{% block title %}Catálogo de alfajores, barquillos y cuchuflís | {{ site_brand }}{% endblock %}
+{% block meta_description %}Alfajores, barquillos y cuchuflís artesanales con precios a la vista. Desde {{ minimo_unidades }} unidades, entrega en Santiago y despacho a todo Chile.{% endblock %}
+{% block og_title %}Catálogo de alfajores, barquillos y cuchuflís | {{ site_brand }}{% endblock %}
 {% block og_description %}Alfajores, barquillos y cuchuflís artesanales con precios a la vista. Entrega en Santiago y despacho a todo Chile.{% endblock %}
 
 {% block content %}
@@ -25,8 +32,9 @@
     Google, y el catalogo solo aparecia en busquedas de la marca (19-10-2026).
     El title ya prometia "por mayor"; la pagina no lo decia en ninguna parte.
     La cantidad sale de fichas_seo.POR_MAYOR_DESDE (respuesta de la duena).
+    01-12-2026: el H1 deja "por mayor" a /por-mayor/ (ver arriba).
   {% endcomment %}
-  <h1>Alfajores, barquillos y cuchuflís por mayor</h1>
+  <h1>Catálogo de alfajores, barquillos y cuchuflís</h1>
   {% comment %}
     El minimo se dice ANTES de elegir, no al llegar al carrito: quien recien
     descubre la regla despues de armar el pedido se va.
@@ -138,9 +146,10 @@
 {% endcomment %}
 <section class="container pb-5">
   <div class="surface-card p-4">
-    <h2>Cómo comprar por mayor</h2>
+    {% comment %}01-12-2026: "Cómo comprar" (antes "... por mayor") y "Por mayor" enlaza a su página.{% endcomment %}
+    <h2>Cómo comprar</h2>
     <ul class="check-list mb-0">
-      <li><b>Desde {{ minimo_unidades }} unidades por producto.</b> Por mayor, desde {{ por_mayor_desde }} unidades, al mismo precio por unidad que ves en el catálogo.</li>
+      <li><b>Desde {{ minimo_unidades }} unidades por producto.</b> <a href="{% url 'por_mayor' %}">Por mayor</a>, desde {{ por_mayor_desde }} unidades, al mismo precio por unidad que ves en el catálogo.</li>
       <li><b>El precio está a la vista.</b> No hace falta cotizar: eliges el producto y la cobertura, y el total aparece en el carrito.</li>
       <li><b>Boleta por el total del pedido.</b></li>
       <li><b>Entrega en Santiago y despacho a todo Chile.</b> En Santiago la entrega se coordina por WhatsApp; a regiones viaja por Paket con seguimiento. Sale {{ despacho_horas }} horas después del pago.</li>
