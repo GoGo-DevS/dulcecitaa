@@ -56,6 +56,7 @@ def _fichas(producto):
             # "barquillos rellenos por mayor / santiago / chile / precio". La
             # ficha no decia ni Santiago, ni por mayor, ni cuanto cuestan.
             "ancla": "Barquillos rellenos",
+            "navidad": "Barquillos",
             "pregunta_precio": "¿Cuánto cuestan los barquillos rellenos?",
             "titulo": "Barquillos rellenos de manjar",
             "h1": "Barquillos rellenos bañados en chocolate",
@@ -79,6 +80,7 @@ def _fichas(producto):
             # para regalar) y Search Console ya la muestra aqui (pos 35, y
             # "alfajor artesanal" pos 41). El H1 la tenia; el title no.
             "ancla": "Alfajores artesanales",
+            "navidad": "Alfajores",
             # 03-11-2026: "alfajores artesanales precio" y "alfajores navideños
             # precio" estan en el autocompletado; el precio se lee de la base.
             "pregunta_precio": "¿Cuánto cuesta un alfajor artesanal?",
@@ -105,6 +107,7 @@ def _fichas(producto):
             # 03-11-2026: "cuchuflis bañados en chocolate" llega en pos 42 y Google
             # sugiere "... por mayor", "... precio" y "caja de cuchuflis bañados".
             "ancla": "Cuchuflís bañados en chocolate",
+            "navidad": "Cuchuflís",
             "pregunta_precio": "¿Cuánto cuestan los cuchuflís bañados en chocolate?",
             "titulo": "Cuchuflís bañados en chocolate",
             "h1": "Cuchuflís bañados en chocolate",
@@ -127,6 +130,7 @@ def _fichas(producto):
         },
         "cuchuflis-rellenos": {
             "ancla": "Cuchuflís rellenos de manjar",
+            "navidad": "Cuchuflís",
             # 03-11-2026: Google sugiere "cuchuflis rellenos por mayor" y
             # "cuchuflis con manjar por mayor"; el precio se lee de la base.
             "pregunta_precio": "¿Cuánto cuestan los cuchuflís rellenos?",
@@ -205,6 +209,27 @@ def _ficha_pan_de_pascua(producto):
                     "coordinamos la entrega por WhatsApp y te cotizamos el envío según dónde estés.")
     if oferta and not oferta["cerrado"]:
         parrafos.append(f"Recibimos pedidos de Navidad hasta el {oferta['pedidos_hasta_texto']}.")
+
+    # 03-12-2026: la ficha con mejor clic del sitio (Search Console, 04-11 a 01-12:
+    # 7 clics en 47 impresiones, posicion media 3,1) tenia UNA pregunta. Las que
+    # siguen responden lo que se busca antes de comprar un pan de pascua ("... a
+    # domicilio", "de medio kilo", "maipu", "comprar") y cada respuesta repite algo
+    # ya confirmado: el formato y la fecha de OFERTAS_NAVIDAD (audios de Tamara del
+    # 11-11), Maipu y otras comunas (Diego, 20-11) y el pago por transferencia (el
+    # carrito y el checkout lo dicen). Sin formato ni fecha fuera de temporada.
+    extra = []
+    if oferta:
+        extra.append(("¿De qué tamaño es el pan de pascua?",
+                      f"Viene en un solo formato, de {oferta['pan']['formato']}."))
+    extra.append(("¿Llevan el pan de pascua a domicilio?",
+                  "Sí, en Maipú: lo retiras o te lo llevamos a tu casa. A otras comunas coordinamos la "
+                  "entrega por WhatsApp y te cotizamos el envío según dónde estés."))
+    if oferta:
+        extra.append(("¿Hasta cuándo puedo encargarlo para Navidad?",
+                      f"Los pedidos de Navidad cerraron el {oferta['pedidos_hasta_texto']}." if oferta["cerrado"]
+                      else f"Recibimos pedidos de Navidad hasta el {oferta['pedidos_hasta_texto']}."))
+    extra.append(("¿Cómo lo compro?",
+                  "Lo agregas al carrito aquí mismo y pagas por transferencia, o lo encargas por WhatsApp."))
     return {
         "ancla": "Pan de pascua artesanal",
         "pregunta_precio": "¿Cuánto vale el pan de pascua?",
@@ -213,7 +238,12 @@ def _ficha_pan_de_pascua(producto):
         "descripcion": (f"Pan de pascua artesanal{formato} a ${precio}. Retiro y entrega a domicilio "
                         "en Maipú; a otras comunas lo coordinamos por WhatsApp."),
         "parrafos": parrafos,
+        "preguntas_extra": extra,
         "sin_preguntas_comunes": True,
+        # 03-12-2026: la ficha no enlazaba a /navidad/ (la pagina que la agrupa) y
+        # decia "Despacho a todo Chile", que el pan NO tiene confirmado (ver arriba).
+        # Tampoco "Arma tu box": el pan no va en el box.
+        "enlaces": (("Regalos de Navidad", "navidad"), ("Delivery y retiro", "delivery")),
     }
 
 
@@ -277,6 +307,55 @@ def descripcion(producto):
 def parrafos(producto):
     datos = ficha(producto)
     return datos["parrafos"] if datos else []
+
+
+_ENLACES_FICHA = (("Arma tu box", "arma_tu_box"), ("Despacho a todo Chile", "delivery"),
+                  ("Venta corporativa", "corporativo"))
+
+
+def enlaces(producto):
+    """Los enlaces al pie de "Sobre este producto": [(texto, url)].
+
+    Los de siempre, salvo que la ficha diga otros (03-12-2026: el pan de pascua
+    no va en el box ni tiene despacho a regiones confirmado).
+    """
+    from django.urls import reverse
+
+    nombres = (ficha(producto) or {}).get("enlaces") or _ENLACES_FICHA
+    return [(texto, reverse(nombre)) for texto, nombre in nombres]
+
+
+def parrafo_navidad(producto):
+    """"¿Cuchuflís para Navidad? Súmalos a un box navideño..." con el enlace a /navidad/, o "".
+
+    03-12-2026: Search Console (04-11 a 01-12) muestra "cuchuflis navideños",
+    "cuchufli navidad" y "barquillos navidad" en las FICHAS (16 impresiones,
+    posicion media 4 a 6,3, 0 clics), y ninguna ficha decia nada de Navidad. La respuesta es lo que la
+    duena confirmo el 11-11 (temporada.py): el box navideño es el Arma tu box en
+    empaque navideño con cinta y tarjeta, y los pedidos de Navidad van hasta el
+    20 de diciembre.
+
+    Solo para las fichas con sujeto propio ("navidad" en _fichas) y productos que
+    van en el box, mientras los pedidos de Navidad estan abiertos: despues del 20
+    de diciembre (o fuera de temporada) no se promete un box que ya no llega.
+    Nada en el title ni el H1: "regalos / box navideño" es de /navidad/, y esto
+    solo le suma un camino hacia alla.
+    """
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from . import temporada
+
+    if not producto.en_box:
+        return ""
+    sujeto = (ficha(producto) or {}).get("navidad")
+    oferta = temporada.oferta_navidad() if sujeto else None
+    if not oferta or oferta["cerrado"]:
+        return ""
+    return format_html(
+        '¿{} para Navidad? Súmalos a un <a href="{}">box navideño</a>, en empaque navideño con cinta y '
+        "tarjeta. Recibimos pedidos de Navidad hasta el {}.",
+        sujeto, reverse("navidad"), oferta["pedidos_hasta_texto"])
 
 
 # Respuestas de la duena (16-10-2026, por WhatsApp a Diego). Son las preguntas
@@ -487,7 +566,9 @@ def preguntas(producto, limite=8):
     precio = pregunta_precio(producto)
     generadas = [precio] if precio and _norma(precio.pregunta) not in vistas else []
     datos = ficha(producto) or {}
+    # 03-12-2026: las propias de la ficha (hoy solo el pan de pascua), despues del precio.
+    extra = [_Pregunta(p, r) for p, r in datos.get("preguntas_extra", ()) if _norma(p) not in vistas]
     comunes = [] if datos.get("sin_preguntas_comunes") else [
         _Pregunta(p, r.format(por_mayor=por_mayor_desde(producto)))
         for p, r in PREGUNTAS_COMUNES if _norma(p) not in vistas]
-    return (propias + generadas + comunes)[:limite]
+    return (propias + generadas + extra + comunes)[:limite]

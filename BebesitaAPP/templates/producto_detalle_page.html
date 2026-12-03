@@ -36,10 +36,10 @@
   <div class="surface-card p-4">
     {% comment %}01-12-2026: la frase "por mayor" que ya tenia el texto enlaza a /por-mayor/ (sin cambiar el texto).{% endcomment %}
     {% for parrafo in parrafos_ficha %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ parrafo|enlazar_por_mayor }}</p>{% endfor %}
+    {% comment %}03-12-2026: en temporada, las fichas del box mandan al box navideño (fichas_seo.parrafo_navidad).{% endcomment %}
+    {% if navidad_ficha %}<p class="mt-3 mb-0">{{ navidad_ficha }}</p>{% endif %}
     <p class="mt-3 mb-0">
-      <a href="{% url 'arma_tu_box' %}">Arma tu box</a> ·
-      <a href="{% url 'delivery' %}">Despacho a todo Chile</a> ·
-      <a href="{% url 'corporativo' %}">Venta corporativa</a>
+      {% for texto, url in enlaces_ficha %}<a href="{{ url }}">{{ texto }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
     </p>
   </div>
 </section>

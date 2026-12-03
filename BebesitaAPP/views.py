@@ -665,16 +665,28 @@ def producto_ficha(request, slug):
     # Los otros productos del catalogo, enlazados desde la ficha: antes una
     # ficha no enlazaba a ninguna otra, y las que solo llegaban por el sitemap
     # quedaron "descubiertas, sin indexar".
-    relacionados = (Producto.objects.filter(visible=True, variante_de__isnull=True)
-                    .exclude(pk=producto.pk).prefetch_related("precios_combinacion")
-                    .order_by("orden", "nombre")[:4])
+    relacionados = list(Producto.objects.filter(visible=True, variante_de__isnull=True)
+                        .exclude(pk=producto.pk).prefetch_related("precios_combinacion")
+                        .order_by("orden", "nombre"))
+    # 03-12-2026: mientras se reciben pedidos de Navidad, el pan de pascua va
+    # PRIMERO en las otras fichas (antes, ultimo del catalogo, no salia en
+    # ninguna). Es la ficha con mejor clic del sitio y el producto de diciembre.
+    # Se ordena en Python sobre la misma consulta: son pocos productos y no suma
+    # consultas; fuera de temporada queda el orden del catalogo.
+    from . import temporada
+    oferta = temporada.oferta_navidad()
+    slug_pan = oferta["pan"].get("slug") if oferta and not oferta["cerrado"] else None
+    if slug_pan:
+        relacionados.sort(key=lambda r: r.slug != slug_pan)
     ctx = {"p": producto, "imagenes": producto.imagenes.order_by("pk"), "schema": seo.schema_producto(producto),
            "preguntas": fichas_seo.preguntas(producto),
            "seo_titulo": fichas_seo.titulo(producto),
            "seo_descripcion": fichas_seo.descripcion(producto),
            "h1_ficha": fichas_seo.h1(producto),
            "parrafos_ficha": fichas_seo.parrafos(producto),
-           "relacionados": relacionados}
+           "navidad_ficha": fichas_seo.parrafo_navidad(producto),
+           "enlaces_ficha": fichas_seo.enlaces(producto),
+           "relacionados": relacionados[:4]}
     return render(request, "producto_detalle_page.html", ctx)
 
 
