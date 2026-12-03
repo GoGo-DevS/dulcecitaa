@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load fotos plata %}
 {% block robots %}noindex, follow{% endblock %}
 {% block body_class %}sin-fab{% endblock %}
@@ -30,7 +31,7 @@
         <div class="cart-item-main">
           <div class="cart-item-media">
             {% if item.producto.imagen %}
-            <img src="{{ item.producto.imagen.url|foto:200 }}" alt="{{ item.producto.nombre }}">
+            <img src="{% if item.producto.imagen %}{{ item.producto.imagen.url|foto:200 }}{% else %}{% static 'img/sello-dulcecita.jpg' %}{% endif %}" alt="{{ item.producto.nombre }}">
             {% endif %}
           </div>
           <div class="cart-item-copy">

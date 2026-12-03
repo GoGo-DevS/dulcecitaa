@@ -40,7 +40,7 @@
       {% regroup filas by producto as por_producto %}
       {% for grupo in por_producto %}
       <article class="box-producto">
-        <img src="{{ grupo.grouper.imagen.url|foto:420 }}" alt="{{ grupo.grouper.nombre }}" class="box-producto__foto" loading="lazy">
+        <img src="{% if grupo.grouper.imagen %}{{ grupo.grouper.imagen.url|foto:420 }}{% else %}{% static 'img/sello-dulcecita.jpg' %}{% endif %}" alt="{{ grupo.grouper.nombre }}" class="box-producto__foto" loading="lazy">
         <div class="box-producto__cuerpo">
           <h2 class="box-producto__nombre"><a href="{{ grupo.grouper.get_absolute_url }}">{% if grupo.grouper.unidades_por_pack > 1 %}{{ grupo.grouper.unidades_por_pack }} {{ grupo.grouper.nombre|lower }}{% else %}{{ grupo.grouper.nombre }}{% endif %}</a></h2>
           <ul class="box-filas">

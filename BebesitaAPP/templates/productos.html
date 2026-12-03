@@ -100,7 +100,7 @@
       <a href="{{ p.get_absolute_url }}" class="catalog-card__abrir btn-view" data-id="{{ p.id }}"
          aria-label="Ver detalle de {{ p.nombre }}">
         <span class="catalog-media">
-          <img src="{{ p.imagen.url|foto:500 }}" alt="{{ p.nombre }}" class="catalog-image" loading="lazy">
+          <img src="{% if p.imagen %}{{ p.imagen.url|foto:500 }}{% else %}{% static 'img/sello-dulcecita.jpg' %}{% endif %}" alt="{{ p.nombre }}" class="catalog-image" loading="lazy">
           {% comment %}
             El sello de oferta estaba solo en la ficha del producto, y el
             catalogo es donde la gente mira primero. Va arriba del "Destacado"

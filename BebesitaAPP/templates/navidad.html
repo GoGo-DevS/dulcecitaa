@@ -98,7 +98,7 @@
         principal de su ficha, con el precio encima. Sin ficha o sin foto, queda el sello azul.{% endcomment %}
       {% if pan_ficha and pan_ficha.imagen %}
       <div class="nav-card__media">
-        <img class="nav-card__foto nav-card__foto--pan" src="{{ pan_ficha.imagen.url|foto:720 }}" alt="Pan de pascua artesanal de Dulcecita" loading="lazy" decoding="async" width="720" height="960">
+        <img class="nav-card__foto nav-card__foto--pan" src="{% if pan_ficha.imagen %}{{ pan_ficha.imagen.url|foto:720 }}{% else %}{% static 'img/sello-dulcecita.jpg' %}{% endif %}" alt="Pan de pascua artesanal de Dulcecita" loading="lazy" decoding="async" width="720" height="960">
         <span class="nav-card__precio" aria-hidden="true">Pan de pascua · {{ oferta_navidad.pan.formato }}<b>${{ oferta_navidad.pan.precio|pesos }}</b></span>
       </div>
       {% else %}
@@ -142,7 +142,7 @@
       {% if t.slug == "torta-de-cuchuflis" %}
       <img class="nav-card__foto" src="{% static 'img/galeria/torta-cuchuflis-cinta-rosada.webp' %}" alt="Torta de cuchuflís de Dulcecita terminada con cinta rosada" loading="lazy" decoding="async" width="720" height="900">
       {% elif t.imagen %}
-      <img class="nav-card__foto" src="{{ t.imagen.url|foto:720 }}" alt="{{ t|ancla }} de Dulcecita" loading="lazy" decoding="async" width="720" height="900">
+      <img class="nav-card__foto" src="{% if t.imagen %}{{ t.imagen.url|foto:720 }}{% else %}{% static 'img/sello-dulcecita.jpg' %}{% endif %}" alt="{{ t|ancla }} de Dulcecita" loading="lazy" decoding="async" width="720" height="900">
       {% endif %}
       <div class="nav-card__cuerpo">
         <h2>Para compartir en la celebración: {{ t|ancla|lower }}</h2>

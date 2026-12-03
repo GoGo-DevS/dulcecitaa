@@ -1,4 +1,4 @@
-{% load plata %}
+{% load static %}{% load plata %}
 
 {% load fotos %}<div class="product-detail-wrap{% if es_pagina %} product-detail-wrap--pagina{% endif %}">
   <div class="product-detail-media">
@@ -6,7 +6,7 @@
     <div id="carouselProd" class="carousel slide detail-carousel">
       <div class="carousel-inner">
         <div class="carousel-item active">
-          <img src="{{ p.imagen.url|foto:900 }}" class="d-block w-100" alt="{{ p.nombre }}">
+          <img src="{% if p.imagen %}{{ p.imagen.url|foto:900 }}{% else %}{% static 'img/sello-dulcecita.jpg' %}{% endif %}" class="d-block w-100" alt="{{ p.nombre }}">
         </div>
         {% for img in imagenes %}
         <div class="carousel-item">
@@ -22,7 +22,7 @@
       </button>
     </div>
     {% else %}
-    <img src="{{ p.imagen.url|foto:900 }}" class="single-detail-image" alt="{{ p.nombre }}">
+    <img src="{% if p.imagen %}{{ p.imagen.url|foto:900 }}{% else %}{% static 'img/sello-dulcecita.jpg' %}{% endif %}" class="single-detail-image" alt="{{ p.nombre }}">
     {% endif %}
   </div>
 
