@@ -92,9 +92,11 @@ def _fichas(producto):
             "parrafos": [
                 "Un alfajor de triple capa: galletas suaves, relleno cremoso de manjar y la "
                 "cobertura que elijas, chocolate o chocolate blanco.",
-                "Para un regalo puedes armar tu propio box mezclando alfajores con barquillos "
-                "y cuchuflís. Si es para una empresa o un evento, lo cotizamos en venta "
-                "corporativa.",
+                # 11-12-2026: "cajas de alfajores" tiene 720 busquedas al mes
+                # (OpenSEO) y la ficha no decia "caja". El box ES la caja.
+                "Para un regalo puedes armar tu propia caja de alfajores en Arma tu box, o "
+                "mezclarlos con barquillos y cuchuflís. Si es para una empresa o un evento, lo "
+                "cotizamos en venta corporativa.",
                 # 19-10-2026: "alfajores artesanales chile / precio / por mayor" son
                 # las busquedas con mas variantes del rubro; la ficha no decia ni
                 # "Chile" ni "por mayor".
@@ -160,8 +162,16 @@ def _fichas(producto):
             # Jumbo, Tottus, Unimarc y Lider. La respuesta va en las preguntas
             # de la ficha con los precios de la BASE (ver _texto_precios).
             "pregunta_precio": "¿Cuánto vale una torta de cuchuflís?",
-            "titulo": "Torta de cuchuflís decorada",
-            "h1": "Torta de cuchuflís",
+            # 11-12-2026 (OpenSEO + Search Console, 12-11 a 09-12): "torta de
+            # cuchuflis" tiene 6.600 busquedas al mes y Search Console registra
+            # para la ficha una posicion media de 58 a 60; las busquedas CON la
+            # cantidad ("torta cuchufli 100 unidades", "... 50 unidades") ya
+            # registran 9 a 10. El title lleva las cantidades; con ellas el precio
+            # no cabe en 60 caracteres y titulo() lo deja fuera (el precio sigue en
+            # el fragmento de producto y en la pregunta del precio). "Decorada"
+            # pasa al H1: "cuchuflis decorados" registra posicion media 10,7.
+            "titulo": "Torta de cuchuflís de 50 o 100 unidades",
+            "h1": "Torta de cuchuflís decorada",
             "descripcion": (
                 "Torta de cuchuflís rellenos de manjar, de 50 o 100 unidades, sin cobertura o "
                 "bañados en chocolate. Con cinta y decoración en tus colores."),
@@ -181,6 +191,20 @@ def _fichas(producto):
                 "ves arriba al elegir. Se compra aquí mismo, se despacha a todo Chile por "
                 f"Paket y en Santiago se coordina la entrega por WhatsApp, {horas} horas "
                 "después del pago.",
+            ],
+            # 11-12-2026: lo que se pregunta antes de comprar la torta (cuantos
+            # lleva, donde se compra, si va en mis colores). Cada respuesta repite
+            # un dato de los parrafos de arriba: nada nuevo.
+            "preguntas_extra": [
+                ("¿Cuántos cuchuflís lleva la torta?",
+                 "50 o 100, a elección. Son cuchuflís rellenos de manjar, sin cobertura o bañados en "
+                 "chocolate o chocolate blanco."),
+                ("¿Dónde comprar una torta de cuchuflís?",
+                 "Aquí mismo: la agregas al carrito y la despachamos a todo Chile por Paket. En Santiago "
+                 "la entrega se coordina por WhatsApp."),
+                ("¿La hacen en los colores que yo quiera?",
+                 "Sí. Va terminada con cinta y decoración, y al hacer el pedido nos cuentas los colores: "
+                 "los del homenajeado o los de la empresa."),
             ],
         },
     }
@@ -566,7 +590,7 @@ def preguntas(producto, limite=8):
     precio = pregunta_precio(producto)
     generadas = [precio] if precio and _norma(precio.pregunta) not in vistas else []
     datos = ficha(producto) or {}
-    # 03-12-2026: las propias de la ficha (hoy solo el pan de pascua), despues del precio.
+    # 03-12-2026: las propias de la ficha (pan de pascua y torta), despues del precio.
     extra = [_Pregunta(p, r) for p, r in datos.get("preguntas_extra", ()) if _norma(p) not in vistas]
     comunes = [] if datos.get("sin_preguntas_comunes") else [
         _Pregunta(p, r.format(por_mayor=por_mayor_desde(producto)))

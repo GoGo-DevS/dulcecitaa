@@ -77,7 +77,7 @@ class FichasSeoTests(TestCase):
     def test_title_trabaja_la_busqueda_y_respeta_el_largo(self):
         esperados = {
             "alfajores": "Alfajores artesanales para regalar desde $1.590 | Dulcecita",
-            "torta-de-cuchuflis": "Torta de cuchuflís decorada desde $14.990 | Dulcecita",
+            "torta-de-cuchuflis": "Torta de cuchuflís de 50 o 100 unidades | Dulcecita",
             "barquillos-rellenos-banados-en-chocolate": "Barquillos rellenos de manjar desde $1.290 | Dulcecita",
         }
         for slug, esperado in esperados.items():

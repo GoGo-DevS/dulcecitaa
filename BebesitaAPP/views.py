@@ -333,6 +333,11 @@ def por_mayor(request):
     productos = list(Producto.objects.filter(visible=True, disponible=True, variante_de__isnull=True,
                                              en_box=True)
                      .prefetch_related("precios_combinacion").order_by("orden", "nombre"))
+    # 11-12-2026: "cuchuflis por mayor" tiene 1.000 busquedas al mes (OpenSEO), mas
+    # que alfajores y barquillos por mayor juntos, y Google la mostraba en /productos/.
+    # Los cuchuflis van primero; el resto, en el orden que la duena dejo en el panel
+    # (sort es estable).
+    productos.sort(key=lambda p: not (p.slug or "").startswith("cuchuflis"))
     for p in productos:
         p.unidad_venta = fichas_seo.unidad_de_venta(p)
         p.por_mayor = fichas_seo.por_mayor_desde(p)

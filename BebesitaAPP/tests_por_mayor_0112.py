@@ -27,10 +27,11 @@ from . import fichas_seo
 from .tests_tanda_0311 import _Catalogo, _crear, _cuerpo, _ld, _meta, _title
 
 URL = "https://dulcecita.cl/por-mayor/"
-TITULO = "Alfajores y cuchuflís por mayor en Santiago | Dulcecita"
-H1 = "Alfajores, cuchuflís y barquillos artesanales por mayor"
-FICHAS_POR_MAYOR = ("barquillos-rellenos-banados-en-chocolate", "alfajores", "cuchuflis-banados",
-                    "cuchuflis-rellenos")
+TITULO = "Cuchuflís y alfajores por mayor en Santiago | Dulcecita"
+H1 = "Cuchuflís, alfajores y barquillos artesanales por mayor"
+# En el orden de la pagina: desde el 11-12-2026 los cuchuflis van primero (tests_seo_1112).
+FICHAS_POR_MAYOR = ("cuchuflis-banados", "cuchuflis-rellenos", "barquillos-rellenos-banados-en-chocolate",
+                    "alfajores")
 
 
 @override_settings(MINIMO_UNIDADES=10, DESPACHO_HORAS=48, BRAND_NAME="Dulcecita", SITE_URL="https://dulcecita.cl",
