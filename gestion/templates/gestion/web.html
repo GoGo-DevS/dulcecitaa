@@ -156,7 +156,7 @@
             <a href="{% url 'gestion:venta_detalle' p.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
                 <span class="min-w-0">
                     <span class="item-title d-block">#{{ p.pk }} {{ p.nombre_cliente }}</span>
-                    <span class="item-meta d-block">{{ p.creado|date:"d M, H:i" }} {{ p.get_tipo_entrega_display|lower }}{% if p.cantidad_cajas %}, {{ p.cantidad_cajas }} box{% endif %}</span>
+                    <span class="item-meta d-block">{{ p.creado|date:"d M, H:i" }} {{ p.get_tipo_entrega_display|lower }}{% if p.cantidad_cajas %}, {{ p.cantidad_cajas }} box{% endif %} · {{ p.etiqueta_pago }}</span>
                 </span>
                 <span class="item-title num flex-shrink-0">${{ p.total|floatformat:0|intcomma }}</span>
             </a>

@@ -19,3 +19,4 @@ Detalle:
 Subtotal: {{ subtotal_formatted }}
 Despacho: {{ shipping_formatted }}
 Total: {{ total_formatted }}
+Pago: {% if pedido.es_tarjeta and pedido.pagado %}PAGADO con tarjeta (Mercado Pago{% if pedido.pago_referencia %}, pago {{ pedido.pago_referencia }}{% endif %}){% else %}por transferencia, falta confirmar el pago{% endif %}

@@ -32,6 +32,7 @@ urlpatterns = [
     path('carrito/quitar/<str:linea>/', views.quitar_carrito, name='quitar_carrito'),
     path('carrito/agregar/<str:linea>/ajax/', views.agregar_carrito_ajax, name='agregar_carrito_ajax'),
     path('carrito/json/', views.carrito_json, name='carrito_json'),
+    path('carrito/whatsapp/', views.carrito_whatsapp, name='carrito_whatsapp'),
     path('carrito/nota/<str:linea>/', views.carrito_nota_ajax, name='carrito_nota_ajax'),
     path('carrito/eliminar/<str:linea>/ajax/', views.eliminar_carrito_ajax, name='eliminar_carrito_ajax'),
     path('carrito/decrementar/<str:linea>/ajax/', views.decrementar_carrito_ajax, name='decrementar_carrito_ajax'),
@@ -51,7 +52,13 @@ urlpatterns = [
 
     # Checkout
     path('checkout/', views.checkout, name='checkout'),
-    path('checkout/exito/<int:pedido_id>/', views.checkout_exito, name='checkout_exito'),
+    path('checkout/exito/<uuid:clave>/', views.checkout_exito, name='checkout_exito'),
+    # Ruta vieja por id: solo redirige en el navegador que hizo el pedido.
+    path('checkout/exito/<int:pedido_id>/', views.checkout_exito_por_id, name='checkout_exito_por_id'),
+    path('checkout/pago/<uuid:clave>/reintentar/', views.pago_reintentar, name='pago_reintentar'),
+    path('checkout/pago/<uuid:clave>/transferencia/', views.pago_por_transferencia, name='pago_por_transferencia'),
+    path('pago/mercadopago/retorno/', views.pago_mercadopago_retorno, name='pago_mercadopago_retorno'),
+    path('pago/mercadopago/aviso/', views.pago_mercadopago_aviso, name='pago_mercadopago_aviso'),
 ]
 
 # Servir imágenes de /media/ también en producción (Render).

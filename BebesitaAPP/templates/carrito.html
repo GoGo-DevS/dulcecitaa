@@ -122,8 +122,17 @@
       <p class="cart-summary-label">Total estimado</p>
       <p id="cart-total" class="cart-summary-total">${{ total }}</p>
       <a href="{% url 'checkout' %}" class="btn-main w-100">Finalizar compra</a>
+      {% if whatsapp_url %}
+      {% comment %}
+        11-12-2026: en 30 dias 13 personas agregaron al carrito y ninguna compro.
+        Quien no quiere pagar en linea le escribe a la duena con el carrito ya
+        escrito. El link se arma al hacer clic (/carrito/whatsapp/), asi lleva
+        las cantidades que tenga el carrito en ese momento.
+      {% endcomment %}
+      <a href="{% url 'carrito_whatsapp' %}" class="btn-ghost w-100 mt-2 cart-whatsapp" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Pedir por WhatsApp</a>
+      {% endif %}
       <a href="{% url 'productos' %}" class="btn-ghost w-100 mt-2">Seguir comprando</a>
-      <p class="cart-summary-note">Pagas por transferencia. Tu pedido sale {{ despacho_horas }} horas después de recibir el pago.</p>
+      <p class="cart-summary-note">{% if pago_con_tarjeta %}Pagas con tarjeta de crédito o débito, o por transferencia.{% else %}Pagas por transferencia.{% endif %} Tu pedido sale {{ despacho_horas }} horas después de recibir el pago.</p>
     </aside>
   </div>
   {% else %}

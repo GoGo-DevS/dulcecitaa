@@ -109,7 +109,9 @@ def send_checkout_emails(pedido, items):
     }
 
     customer_subject = f"Confirmacion de pedido #{pedido.id} | {context['site_brand']}"
-    internal_subject = f"Nuevo pedido #{pedido.id} | {context['site_brand']}"
+    pagado_tarjeta = getattr(pedido, "es_tarjeta", False) and getattr(pedido, "pagado", False)
+    internal_subject = (f"Nuevo pedido #{pedido.id} PAGADO con tarjeta | {context['site_brand']}" if pagado_tarjeta
+                        else f"Nuevo pedido #{pedido.id} | {context['site_brand']}")
 
     customer_ok = send_templated_email(
         subject=customer_subject,

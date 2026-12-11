@@ -94,11 +94,11 @@ def dashboard(request):
 
     from BebesitaAPP.models import Pedido as PedidoWeb
 
-    semana = (PedidoWeb.objects.filter(creado__gte=timezone.now() - timedelta(days=7))
+    semana = (PedidoWeb.objects.ventas().filter(creado__gte=timezone.now() - timedelta(days=7))
               .aggregate(pedidos=Count("id"), ventas=Sum("total")))
 
     context = {
-        "web_hoy": PedidoWeb.objects.filter(creado__date=hoy).count(),
+        "web_hoy": PedidoWeb.objects.ventas().filter(creado__date=hoy).count(),
         "web_semana": {"pedidos": semana["pedidos"], "ventas": int(semana["ventas"] or 0)},
         "y": y, "m": m, "mes_nombre": MESES_ES[m],
         "mes_prev": f"{py}-{pm:02d}", "mes_next": f"{ny}-{nm:02d}",
@@ -559,14 +559,14 @@ def web(request):
     ahora = timezone.now()
     desde = ahora - timedelta(days=dias)
 
-    pedidos = PedidoWeb.objects.filter(creado__gte=desde)
+    pedidos = PedidoWeb.objects.ventas().filter(creado__gte=desde)
     n_pedidos = pedidos.count()
     ventas = int(pedidos.aggregate(t=Sum("total"))["t"] or 0)
     cajas_box = int(pedidos.aggregate(c=Sum("cantidad_cajas"))["c"] or 0)
 
     # 15-11-2026: un numero solo no dice si va bien o mal. Se compara con el
     # periodo anterior del mismo largo (los 7 dias previos, los 30 previos...).
-    anteriores = PedidoWeb.objects.filter(creado__gte=desde - timedelta(days=dias), creado__lt=desde)
+    anteriores = PedidoWeb.objects.ventas().filter(creado__gte=desde - timedelta(days=dias), creado__lt=desde)
     n_anteriores = anteriores.count()
     ventas_anteriores = int(anteriores.aggregate(t=Sum("total"))["t"] or 0)
 
@@ -579,7 +579,7 @@ def web(request):
     comunas = (pedidos.exclude(comuna_sector="").values("comuna_sector")
                .annotate(n=Count("id"), monto=Sum("total")).order_by("-n", "-monto")[:5])
 
-    top = (PedidoItemWeb.objects.filter(pedido__creado__gte=desde)
+    top = (PedidoItemWeb.objects.de_ventas().filter(pedido__creado__gte=desde)
            .values("producto__nombre", "detalle")
            .annotate(unidades=Sum("cantidad"), monto=Sum(F("cantidad") * F("precio")))
            .order_by("-unidades")[:6])
@@ -632,7 +632,7 @@ def web(request):
         "retiros": entregas.get(PedidoWeb.TIPO_ENTREGA_RETIRO, 0),
         "despachos": entregas.get(PedidoWeb.TIPO_ENTREGA_DESPACHO, 0),
         "comunas": comunas,
-        "pedidos_hoy": PedidoWeb.objects.filter(creado__date=timezone.localdate()).count(),
+        "pedidos_hoy": PedidoWeb.objects.ventas().filter(creado__date=timezone.localdate()).count(),
         "top": top,
         "clics_filas": clics_filas,
         "total_clics": total_clics,

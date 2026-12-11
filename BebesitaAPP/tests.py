@@ -211,7 +211,7 @@ class FormulariosYCheckoutTests(TestCase):
         self.assertEqual(Pedido.objects.count(), 1)
 
         pedido = Pedido.objects.first()
-        self.assertEqual(response.url, reverse("checkout_exito", args=[pedido.id]))
+        self.assertEqual(response.url, reverse("checkout_exito", args=[pedido.clave]))
         self.assertEqual(pedido.tipo_entrega, "despacho")
         self.assertEqual(str(pedido.costo_despacho), "2500.00")
         self.assertEqual(str(pedido.total), "12500.00")

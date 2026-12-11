@@ -1,16 +1,19 @@
+import json
+import uuid
 from decimal import Decimal
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from . import box as arma_box
-from . import fichas_seo, seo
+from . import fichas_seo, pagos, seo
 from .email_utils import send_checkout_emails, send_contact_email, send_corporate_email
 from .forms import CheckoutForm, ContactoForm, CorporativoForm
 from .models import (
@@ -25,6 +28,7 @@ from .models import (
     RedireccionProducto,
     Testimonio,
 )
+
 
 
 def _parse_linea(linea):
@@ -449,13 +453,16 @@ def checkout(request):
     # Solo cada "Arma tu box" suma su caja.
     total = subtotal + shipping_cost + box_cost
 
+    tarjeta = pagos.tarjeta_activa()
     if request.method == "POST":
-        form = CheckoutForm(request.POST)
+        form = CheckoutForm(request.POST, tarjeta=tarjeta)
         if form.is_valid():
             data = form.cleaned_data
             shipping_cost = _shipping_cost_for_delivery(data["tipo_entrega"])
             total = subtotal + shipping_cost + box_cost
+            con_tarjeta = tarjeta and data["metodo_pago"] == CheckoutForm.PAGO_MERCADOPAGO
             pedido = Pedido.objects.create(
+                metodo_pago=Pedido.PAGO_MERCADOPAGO if con_tarjeta else Pedido.PAGO_TRANSFERENCIA,
                 nombre_cliente=data["nombre"],
                 email_cliente=data["email"],
                 telefono=data["telefono"],
@@ -482,17 +489,31 @@ def checkout(request):
                     detalle=item["detalle"][:200],
                 )
             request.session["notas_linea"] = {}
+            _recordar_pedido(request, pedido)
+            _save_cart(request, {})
+            arma_box.save_boxes(request, [])
+
+            if con_tarjeta:
+                # Con tarjeta todavia NO es una venta: los correos salen cuando
+                # Mercado Pago confirma el pago (vuelta o aviso), no antes. Asi la
+                # duena no prepara pedidos que nadie pago.
+                try:
+                    return redirect(pagos.iniciar_pago(pedido, request))
+                except pagos.PagoNoDisponible as exc:
+                    messages.error(request, f"{exc} Tu pedido quedó guardado: puedes reintentar "
+                                            "con tarjeta o pagarlo por transferencia.")
+                    return redirect("checkout_exito", clave=pedido.clave)
 
             delivery = send_checkout_emails(pedido=pedido, items=productos)
             if not (delivery["customer_ok"] and delivery["internal_ok"]):
                 messages.warning(request, "Tu pedido fue guardado, pero hubo un problema al enviar correos.")
-
-            _save_cart(request, {})
-            arma_box.save_boxes(request, [])
-            return redirect("checkout_exito", pedido_id=pedido.id)
+            return redirect("checkout_exito", clave=pedido.clave)
         messages.error(request, "Revisa los campos del formulario para continuar.")
     else:
-        form = CheckoutForm(initial={"tipo_entrega": CheckoutForm.TIPO_ENTREGA_RETIRO})
+        form = CheckoutForm(initial={"tipo_entrega": CheckoutForm.TIPO_ENTREGA_RETIRO,
+                                     "metodo_pago": (CheckoutForm.PAGO_MERCADOPAGO if tarjeta
+                                                     else CheckoutForm.PAGO_TRANSFERENCIA)},
+                            tarjeta=tarjeta)
 
     return render(
         request,
@@ -506,12 +527,23 @@ def checkout(request):
             "total": total,
             "pickup_point_label": getattr(settings, "PICKUP_POINT_LABEL", ""),
             "form": form,
+            "tarjeta": tarjeta,
+            "costo_despacho_domicilio": int(getattr(settings, "SHIPPING_COST", 0)),
+            "subtotal_con_box": subtotal + box_cost,
+            "whatsapp_carrito_url": reverse("carrito_whatsapp"),
         },
     )
 
 
-def checkout_exito(request, pedido_id):
-    pedido = get_object_or_404(Pedido, pk=pedido_id)
+def _recordar_pedido(request, pedido):
+    """Guarda en la sesion los pedidos que hizo ESTE navegador (para la ruta vieja por id)."""
+    propios = [int(x) for x in request.session.get("pedidos_propios", []) if str(x).isdigit()]
+    propios = (propios + [pedido.id])[-10:]
+    request.session["pedidos_propios"] = propios
+
+
+def checkout_exito(request, clave):
+    pedido = get_object_or_404(Pedido, clave=clave)
     delivery_label = "Retiro en punto" if pedido.tipo_entrega == Pedido.TIPO_ENTREGA_RETIRO else "Despacho a domicilio"
     context = {
         "pedido_id": pedido.id,
@@ -521,8 +553,200 @@ def checkout_exito(request, pedido_id):
         "box_cost_formatted": _format_money(pedido.costo_caja),
         "total_formatted": _format_money(pedido.total),
         "whatsapp_order_url": _build_order_whatsapp_url(pedido),
+        # Tarjeta sin pago confirmado: la pagina ofrece reintentar o pasar a transferencia.
+        "tarjeta_sin_pagar": pedido.es_tarjeta and not pedido.pagado,
+        "tarjeta_activa": pagos.tarjeta_activa(),
     }
     return render(request, "checkout_exito.html", context)
+
+
+def checkout_exito_por_id(request, pedido_id):
+    """La direccion vieja (/checkout/exito/<id>/) solo sirve en el navegador que hizo el pedido.
+
+    Antes cualquiera podia recorrer los ids y ver la comuna, la ocasion y el
+    total de pedidos ajenos. Ahora la pagina vive en /checkout/exito/<clave>/.
+    """
+    if pedido_id not in request.session.get("pedidos_propios", []):
+        raise Http404("Pedido no encontrado")
+    pedido = get_object_or_404(Pedido, pk=pedido_id)
+    return redirect("checkout_exito", clave=pedido.clave)
+
+
+def _items_del_pedido(pedido):
+    """Las lineas guardadas, con la forma que esperan los correos del checkout."""
+    return [{
+        "producto": item.producto,
+        "cantidad": item.cantidad,
+        "precio_unitario": item.precio,
+        "subtotal": item.precio * item.cantidad,
+        "detalle": item.detalle,
+    } for item in pedido.items.select_related("producto").order_by("id")]
+
+
+def _marcar_pagado(pedido, pago):
+    """Marca el pedido pagado UNA sola vez y recien ahi avisa por correo.
+
+    La vuelta del cliente y el aviso de Mercado Pago pueden llegar casi juntos:
+    el update condicionado hace que solo uno de los dos mande los correos.
+    """
+    marcados = (Pedido.objects.filter(pk=pedido.pk).exclude(estado_pago=Pedido.ESTADO_PAGADO)
+                .update(estado_pago=Pedido.ESTADO_PAGADO, pago_referencia=pago["id"][:64],
+                        pagado_en=timezone.now()))
+    pedido.refresh_from_db()
+    if marcados:
+        send_checkout_emails(pedido=pedido, items=_items_del_pedido(pedido))
+    return marcados
+
+
+def _pedido_por_referencia(referencia):
+    try:
+        return Pedido.objects.filter(clave=uuid.UUID(str(referencia))).first()
+    except (ValueError, TypeError):
+        return None
+
+
+def pago_mercadopago_retorno(request):
+    """Vuelta del cliente desde Mercado Pago.
+
+    El estado que trae la URL (?status=approved) lo puede escribir cualquiera a
+    mano: solo sirve para elegir el mensaje. El pedido se marca pagado despues de
+    preguntarle a Mercado Pago por ese pago (pagos.consultar_pago).
+    """
+    pedido = _pedido_por_referencia(request.GET.get("external_reference"))
+    if pedido is None:
+        messages.error(request, "No encontramos ese pedido. Si pagaste, escríbenos por WhatsApp.")
+        return redirect("carrito")
+
+    payment_id = request.GET.get("payment_id") or request.GET.get("collection_id") or ""
+    estado_url = (request.GET.get("status") or request.GET.get("collection_status") or "").lower()
+    if pedido.pagado:
+        messages.success(request, "¡Pago confirmado! Ya estamos preparando tu pedido.")
+        return redirect("checkout_exito", clave=pedido.clave)
+
+    try:
+        pago = pagos.consultar_pago(payment_id) if payment_id and payment_id != "null" else None
+    except pagos.PagoNoDisponible:
+        # Ante la duda NO se da por pagado: es peor entregar sin cobrar. El aviso
+        # de Mercado Pago lo va a marcar apenas su API responda.
+        messages.warning(request, "No pudimos confirmar el pago todavía. Si el cargo aparece en tu "
+                                  "tarjeta, escríbenos por WhatsApp y lo revisamos.")
+        return redirect("checkout_exito", clave=pedido.clave)
+
+    if pagos.pago_cubre_pedido(pago, pedido):
+        _marcar_pagado(pedido, pago)
+        messages.success(request, "¡Pago confirmado! Ya estamos preparando tu pedido.")
+    elif (pago and pago["estado"] in ("pending", "in_process")) or estado_url in ("pending", "in_process"):
+        messages.info(request, "Tu pago quedó pendiente en Mercado Pago. Te avisamos por correo al confirmarse.")
+    else:
+        Pedido.objects.filter(pk=pedido.pk, estado_pago=Pedido.ESTADO_PENDIENTE).update(
+            estado_pago=Pedido.ESTADO_RECHAZADO)
+        messages.error(request, "El pago no se completó. Puedes intentarlo de nuevo o pagar por transferencia.")
+    return redirect("checkout_exito", clave=pedido.clave)
+
+
+@csrf_exempt  # Mercado Pago avisa con un POST desde su servidor, sin nuestro token.
+def pago_mercadopago_aviso(request):
+    """Aviso (webhook) de Mercado Pago: cubre al cliente que paga y cierra la pestaña.
+
+    No se le cree al aviso: trae solo el id del pago, y con ese id se le
+    pregunta a la API de Mercado Pago (con nuestro token) si esta aprobado, de
+    que pedido es y cuanto se cobro.
+    """
+    tipo = request.GET.get("type") or request.GET.get("topic") or ""
+    payment_id = request.GET.get("data.id") or request.GET.get("id") or ""
+    if request.body:
+        try:
+            cuerpo = json.loads(request.body.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            cuerpo = {}
+        if isinstance(cuerpo, dict):
+            tipo = cuerpo.get("type") or cuerpo.get("topic") or tipo
+            datos = cuerpo.get("data") if isinstance(cuerpo.get("data"), dict) else {}
+            payment_id = str(datos.get("id") or payment_id)
+    if tipo != "payment" or not str(payment_id).isdigit():
+        return HttpResponse(status=200)  # otros avisos (merchant_order, etc.) no se usan
+    if not pagos.tarjeta_activa():
+        return HttpResponse(status=200)
+    try:
+        pago = pagos.consultar_pago(payment_id)
+    except pagos.PagoNoDisponible:
+        return HttpResponse(status=503)  # Mercado Pago reintenta el aviso mas tarde
+    pedido = _pedido_por_referencia(pago["referencia"]) if pago else None
+    if pedido and pagos.pago_cubre_pedido(pago, pedido):
+        _marcar_pagado(pedido, pago)
+    return HttpResponse(status=200)
+
+
+def _pedido_con_tarjeta_sin_pagar(clave):
+    pedido = get_object_or_404(Pedido, clave=clave)
+    if not pedido.es_tarjeta or pedido.pagado:
+        return None, pedido
+    return pedido, pedido
+
+
+@require_POST
+def pago_reintentar(request, clave):
+    pedido, cualquiera = _pedido_con_tarjeta_sin_pagar(clave)
+    if pedido is None:
+        return redirect("checkout_exito", clave=cualquiera.clave)
+    try:
+        return redirect(pagos.iniciar_pago(pedido, request))
+    except pagos.PagoNoDisponible as exc:
+        messages.error(request, f"{exc} Puedes pagar por transferencia.")
+        return redirect("checkout_exito", clave=pedido.clave)
+
+
+@require_POST
+def pago_por_transferencia(request, clave):
+    """El cliente que no pudo pagar con tarjeta pasa su pedido a transferencia."""
+    pedido, cualquiera = _pedido_con_tarjeta_sin_pagar(clave)
+    if pedido is None:
+        return redirect("checkout_exito", clave=cualquiera.clave)
+    Pedido.objects.filter(pk=pedido.pk).update(metodo_pago=Pedido.PAGO_TRANSFERENCIA,
+                                               estado_pago=Pedido.ESTADO_PENDIENTE)
+    pedido.refresh_from_db()
+    delivery = send_checkout_emails(pedido=pedido, items=_items_del_pedido(pedido))
+    if not (delivery["customer_ok"] and delivery["internal_ok"]):
+        messages.warning(request, "Tu pedido fue guardado, pero hubo un problema al enviar correos.")
+    else:
+        messages.success(request, "Listo: tu pedido quedó para pagar por transferencia.")
+    return redirect("checkout_exito", clave=pedido.clave)
+
+
+def _whatsapp_carrito_url(request):
+    """Link de WhatsApp con el carrito ACTUAL escrito (11-12-2026).
+
+    Para quien llega al carrito y no quiere pagar en linea: le escribe a la
+    duena con los productos, cantidades y total ya puestos, por el canal donde
+    ella ya vende. Se arma al hacer clic, asi nunca queda viejo.
+    """
+    base_url = getattr(settings, "WHATSAPP_URL", "").strip()
+    if not base_url:
+        return ""
+    productos, subtotal = _build_cart_items(_get_cart(request))
+    boxes = arma_box.build_boxes(arma_box.get_boxes(request))
+    lineas = [f"Hola {settings.BRAND_NAME}, quiero hacer este pedido:"]
+    for item in productos:
+        detalle = f" ({item['detalle']})" if item["detalle"] else ""
+        lineas.append(f"- {item['producto'].nombre}{detalle} x {item['cantidad']}: {_format_money(item['subtotal'])}")
+    for caja in boxes:
+        contenido = ", ".join(f"{it['producto'].nombre} x {it['cantidad']}" for it in caja["items"])
+        lineas.append(f"- Box #{caja['numero']} ({contenido}): {_format_money(caja['total'])}")
+    total = subtotal + sum(caja["total"] for caja in boxes)
+    if productos or boxes:
+        lineas.append(f"Total sin despacho: {_format_money(total)}")
+        lineas.append("Me confirman disponibilidad y cómo lo recibo. Gracias!")
+    else:
+        lineas = [f"Hola {settings.BRAND_NAME}, quiero hacer un pedido."]
+    parsed = urlparse(base_url)
+    query = dict(parse_qsl(parsed.query))
+    query["text"] = "\n".join(lineas)
+    return urlunparse(parsed._replace(query=urlencode(query)))
+
+
+def carrito_whatsapp(request):
+    url = _whatsapp_carrito_url(request)
+    return redirect(url) if url else redirect("carrito")
 
 
 def quitar_carrito(request, linea):

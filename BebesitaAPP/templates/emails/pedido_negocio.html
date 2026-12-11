@@ -47,6 +47,7 @@
       <p style="margin:12px 0 0;text-align:right;font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:14px;color:#5c6674;">Subtotal: <strong style="color:#2a4057;">{{ subtotal_formatted }}</strong></p>
       <p style="margin:5px 0 0;text-align:right;font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:14px;color:#5c6674;">Despacho: <strong style="color:#2a4057;">{{ shipping_formatted }}</strong></p>
       <p style="margin:8px 0 0;text-align:right;font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:19px;color:#2a4057;">Total: <strong style="color:#2a4057;">{{ total_formatted }}</strong></p>
+      <p style="margin:8px 0 0;text-align:right;font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:14px;color:#2a4057;font-weight:700;">{% if pedido.es_tarjeta and pedido.pagado %}PAGADO con tarjeta (Mercado Pago{% if pedido.pago_referencia %}, pago {{ pedido.pago_referencia }}{% endif %}){% else %}Por transferencia: falta confirmar el pago{% endif %}</p>
     </td>
   </tr>
 </table>

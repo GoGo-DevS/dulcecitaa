@@ -35,6 +35,9 @@ def site_config(request):
         "business_hours": getattr(settings, "BUSINESS_HOURS", ""),
         "minimo_unidades": getattr(settings, "MINIMO_UNIDADES", 1),
         "despacho_horas": getattr(settings, "DESPACHO_HORAS", 48),
+        # 11-12-2026: el carrito avisa si se puede pagar con tarjeta (Mercado Pago).
+        "pago_con_tarjeta": bool(getattr(settings, "PAGOS_ONLINE_ACTIVOS", False)
+                                 and getattr(settings, "MERCADOPAGO_ACCESS_TOKEN", "")),
         "por_mayor_desde": POR_MAYOR_DESDE,
         "productos_pie": productos_pie,
         # 15-11-2026: "cuchuflís bañados y cuchuflís rellenos, desde 30". Es una

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load plata %}
 {% block robots %}noindex, follow{% endblock %}
 {% block body_class %}sin-fab{% endblock %}
 {% block title %}Checkout | {{ site_brand }}{% endblock %}
@@ -29,29 +30,29 @@
         {% for item in productos %}
         <li>
           <span>{{ item.producto.nombre }}{% if item.detalle %} <small class="checkout-detalle">({{ item.detalle }})</small>{% endif %} x {{ item.cantidad }}</span>
-          <strong>${{ item.subtotal }}</strong>
+          <strong>${{ item.subtotal|pesos }}</strong>
         </li>
         {% endfor %}
       </ul>
       <div class="checkout-total">
         <span>Subtotal</span>
-        <strong>${{ subtotal }}</strong>
+        <strong>${{ subtotal|pesos }}</strong>
       </div>
       <div class="checkout-total">
         <span>Despacho</span>
-        <strong>{% if shipping_cost %}${{ shipping_cost }}{% else %}Sin costo{% endif %}</strong>
+        <strong data-checkout-despacho>{% if shipping_cost %}${{ shipping_cost|pesos }}{% else %}Sin costo{% endif %}</strong>
       </div>
       {% if boxes %}
       <div class="checkout-total">
         <span>Empaque de box ({{ boxes|length }})</span>
-        <strong>${{ box_cost }}</strong>
+        <strong>${{ box_cost|pesos }}</strong>
       </div>
       {% endif %}
       <div class="checkout-total">
         <span>Total a pagar</span>
-        <strong>${{ total }}</strong>
+        <strong data-checkout-total>${{ total|pesos }}</strong>
       </div>
-      <p class="cart-summary-note mb-0">Pagas por transferencia al confirmar. Tu pedido sale {{ despacho_horas }} horas después de recibir el pago.</p>
+      <p class="cart-summary-note mb-0">{% if tarjeta %}Pagas con tarjeta de crédito o débito, o por transferencia.{% else %}Pagas por transferencia al confirmar.{% endif %} Tu pedido sale {{ despacho_horas }} horas después de recibir el pago.</p>
       <a href="{% url 'carrito' %}" class="btn-linkline">Editar carrito</a>
     </aside>
 
@@ -90,20 +91,28 @@
           {% if form.tipo_entrega.errors %}<p class="field-error">{{ form.tipo_entrega.errors|striptags }}</p>{% endif %}
         </div>
 
-        <div class="form-col-12">
-          <label for="{{ form.comuna_sector.id_for_label }}">Comuna o sector</label>
+        {% comment %}
+          Comuna y direccion solo para despacho (11-12-2026). Sin JavaScript se
+          ven siempre; con JavaScript se esconden al elegir retiro. El servidor
+          ya no las exige para retirar, asi que esconderlas no bloquea a nadie.
+        {% endcomment %}
+        <div class="form-col-12" data-solo-despacho>
+          <label for="{{ form.comuna_sector.id_for_label }}">Comuna o sector <small>(para el despacho)</small></label>
           {{ form.comuna_sector }}
           {% if form.comuna_sector.errors %}<p class="field-error">{{ form.comuna_sector.errors|striptags }}</p>{% endif %}
         </div>
 
-        <div class="form-col-12">
-          <label for="{{ form.direccion.id_for_label }}">Dirección o referencia</label>
+        <div class="form-col-12" data-solo-despacho>
+          <label for="{{ form.direccion.id_for_label }}">Dirección <small>(para el despacho)</small></label>
           {{ form.direccion }}
           {% if form.direccion.errors %}<p class="field-error">{{ form.direccion.errors|striptags }}</p>{% endif %}
-          {% if pickup_point_label %}
-          <p class="cart-summary-note mb-0 mt-2"><strong>Retiro:</strong> {{ pickup_point_label }}</p>
-          {% endif %}
         </div>
+
+        {% if pickup_point_label %}
+        <div class="form-col-12" data-solo-retiro>
+          <p class="cart-summary-note mb-0"><strong>Retiro:</strong> {{ pickup_point_label }}</p>
+        </div>
+        {% endif %}
 
         <div class="form-col-12">
           <label for="{{ form.comentario_ocasion.id_for_label }}">{{ form.comentario_ocasion.label }}</label>
@@ -112,10 +121,28 @@
           {% if form.comentario_ocasion.errors %}<p class="field-error">{{ form.comentario_ocasion.errors|striptags }}</p>{% endif %}
         </div>
 
+        {% if tarjeta %}
+        <fieldset class="form-col-12 pago-opciones">
+          <legend>Cómo pagas</legend>
+          {% for opcion in form.metodo_pago %}
+          <label class="pago-opcion">
+            {{ opcion.tag }}
+            <span>{{ opcion.choice_label }}{% if opcion.data.value == 'mercadopago' %} <small>(con Mercado Pago, no necesitas cuenta)</small>{% endif %}</span>
+          </label>
+          {% endfor %}
+          {% if form.metodo_pago.errors %}<p class="field-error">{{ form.metodo_pago.errors|striptags }}</p>{% endif %}
+        </fieldset>
+        {% endif %}
+
         <div class="form-col-12">
-          <button type="submit" class="btn-main w-100">Confirmar y reservar pedido</button>
+          <button type="submit" class="btn-main w-100" data-checkout-boton
+                  data-texto-tarjeta="Pagar con tarjeta" data-texto-transferencia="Confirmar y reservar pedido">{% if tarjeta and form.metodo_pago.value != 'transferencia' %}Pagar con tarjeta{% else %}Confirmar y reservar pedido{% endif %}</button>
         </div>
       </form>
+
+      {% if whatsapp_url %}
+      <p class="checkout-whatsapp">Si prefieres, <a href="{{ whatsapp_carrito_url }}" target="_blank" rel="noopener">envíanos este pedido por WhatsApp</a> y lo coordinamos por ahí.</p>
+      {% endif %}
     </div>
   </div>
   {% else %}
@@ -126,4 +153,34 @@
   </div>
   {% endif %}
 </section>
+{% if productos %}
+<script>
+  (function () {
+    var form = document.querySelector('.checkout-form-card form');
+    if (!form) return;
+    var entrega = form.querySelector('[name="tipo_entrega"]');
+    var despacho = document.querySelector('[data-checkout-despacho]');
+    var total = document.querySelector('[data-checkout-total]');
+    var boton = form.querySelector('[data-checkout-boton]');
+    var base = {{ subtotal_con_box|default:0 }};
+    var costo = {{ costo_despacho_domicilio|default:0 }};
+    function pesos(n) { return '$' + Math.round(n).toLocaleString('es-CL'); }
+    function porEntrega() {
+      var esDespacho = entrega && entrega.value === 'despacho';
+      form.querySelectorAll('[data-solo-despacho]').forEach(function (el) { el.hidden = !esDespacho; });
+      form.querySelectorAll('[data-solo-retiro]').forEach(function (el) { el.hidden = esDespacho; });
+      if (despacho) despacho.textContent = esDespacho && costo ? pesos(costo) : 'Sin costo';
+      if (total) total.textContent = pesos(base + (esDespacho ? costo : 0));
+    }
+    function porPago() {
+      var elegido = form.querySelector('[name="metodo_pago"]:checked');
+      if (!boton || !elegido) return;
+      boton.textContent = elegido.value === 'mercadopago' ? boton.dataset.textoTarjeta : boton.dataset.textoTransferencia;
+    }
+    if (entrega) { entrega.addEventListener('change', porEntrega); porEntrega(); }
+    form.querySelectorAll('[name="metodo_pago"]').forEach(function (r) { r.addEventListener('change', porPago); });
+    porPago();
+  })();
+</script>
+{% endif %}
 {% endblock %}

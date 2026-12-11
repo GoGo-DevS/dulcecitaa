@@ -297,6 +297,15 @@ TRANSFERENCIA = {
     "numero": os.getenv("TRANSFER_NUMERO", ""),
     "email": os.getenv("TRANSFER_EMAIL", ""),
 }
+# Pago con tarjeta por Mercado Pago Checkout Pro (11-12-2026). CON EL FRENO
+# PUESTO: mientras PAGOS_ONLINE_ACTIVOS no sea "true" Y no exista el token, el
+# checkout es el de siempre (solo transferencia) y no se toca plata real.
+# El token es el "Access Token" de la cuenta de Mercado Pago de la duena
+# (Tus integraciones > Credenciales de produccion). Va SOLO en Render >
+# Environment, nunca en el codigo ni en un chat. Un token que empieza con TEST-
+# es de prueba: Mercado Pago no cobra y la pasarela abre en modo sandbox.
+PAGOS_ONLINE_ACTIVOS = env_bool("PAGOS_ONLINE_ACTIVOS", False)
+MERCADOPAGO_ACCESS_TOKEN = os.getenv("MERCADOPAGO_ACCESS_TOKEN", "").strip()
 BUSINESS_HOURS = os.getenv("BUSINESS_HOURS", "Lunes a sábado de 09:00 a 19:00")
 # Imagen al compartir el enlace (WhatsApp, Instagram, Facebook): 1200x630, marca actual.
 DEFAULT_OG_IMAGE = os.getenv("DEFAULT_OG_IMAGE", "/static/img/og-dulcecita.jpg")

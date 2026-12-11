@@ -48,6 +48,11 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;border-collapse:separate;border-spacing:0;background:#f4f6f9;border:1px solid #d9e0e8;border-radius:14px;">
   <tr>
     <td style="padding:16px 18px;font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:14px;color:#2a4057;line-height:1.6;">
+      {% if pedido.es_tarjeta and pedido.pagado %}
+      <p style="margin:0 0 8px;font-size:15px;font-weight:800;">Pago recibido</p>
+      <p style="margin:0 0 6px;">Pagaste {{ total_formatted }} con tarjeta (Mercado Pago). No tienes que transferir nada.</p>
+      <p style="margin:0;"><strong>Tu pedido sale en {{ despacho_horas }} horas.</strong> Coordinamos la entrega por WhatsApp.</p>
+      {% else %}
       <p style="margin:0 0 8px;font-size:15px;font-weight:800;">Cómo pagar tu pedido</p>
       <p style="margin:0 0 6px;"><strong>1. Transfiere {{ total_formatted }}</strong>{% if not transferencia %}. Te enviamos los datos por WhatsApp.{% endif %}</p>
       {% if transferencia %}<p style="margin:0 0 8px 16px;">
@@ -58,6 +63,7 @@
       </p>{% endif %}
       <p style="margin:0 0 6px;"><strong>2. Envía el comprobante por WhatsApp</strong> indicando el pedido #{{ pedido.id }}.</p>
       <p style="margin:0;"><strong>3. Tu pedido sale {{ despacho_horas }} horas</strong> después de confirmado el pago.</p>
+      {% endif %}
     </td>
   </tr>
 </table>

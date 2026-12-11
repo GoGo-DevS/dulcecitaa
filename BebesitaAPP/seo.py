@@ -280,6 +280,7 @@ def robots_txt(request):
         "Disallow: /panel/",
         "Disallow: /carrito/",
         "Disallow: /checkout/",
+        "Disallow: /pago/",
         "Disallow: /links/ir/",
         "",
         f"Sitemap: {settings.SITE_URL}/sitemap.xml",

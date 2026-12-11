@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -211,6 +213,25 @@ class CarritoItem(models.Model):
 
 
 # --- Pedido y PedidoItem (checkout) ---
+class PedidoQuerySet(models.QuerySet):
+    def ventas(self):
+        """Los pedidos que cuentan como venta en el panel (11-12-2026).
+
+        Un pedido por transferencia cuenta desde que se crea, como siempre.
+        Uno con tarjeta (Mercado Pago) recien cuenta cuando Mercado Pago confirma
+        el pago: si el cliente abandona la pasarela, ese intento no es una venta.
+        """
+        return self.filter(models.Q(metodo_pago=Pedido.PAGO_TRANSFERENCIA)
+                           | models.Q(estado_pago=Pedido.ESTADO_PAGADO))
+
+
+class PedidoItemQuerySet(models.QuerySet):
+    def de_ventas(self):
+        """Las lineas de los pedidos que cuentan como venta (ver PedidoQuerySet.ventas)."""
+        return self.filter(models.Q(pedido__metodo_pago=Pedido.PAGO_TRANSFERENCIA)
+                           | models.Q(pedido__estado_pago=Pedido.ESTADO_PAGADO))
+
+
 class Pedido(models.Model):
     TIPO_ENTREGA_RETIRO = "retiro"
     TIPO_ENTREGA_DESPACHO = "despacho"
@@ -232,6 +253,58 @@ class Pedido(models.Model):
     creado = models.DateTimeField(auto_now_add=True)
     total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
+    # 11-12-2026: pago con tarjeta por Mercado Pago, ademas de la transferencia.
+    PAGO_TRANSFERENCIA = "transferencia"
+    PAGO_MERCADOPAGO = "mercadopago"
+    METODOS_PAGO = [
+        (PAGO_TRANSFERENCIA, "Transferencia"),
+        (PAGO_MERCADOPAGO, "Tarjeta (Mercado Pago)"),
+    ]
+    ESTADO_PENDIENTE = "pendiente"
+    ESTADO_PAGADO = "pagado"
+    ESTADO_RECHAZADO = "rechazado"
+    ESTADOS_PAGO = [
+        (ESTADO_PENDIENTE, "Pendiente"),
+        (ESTADO_PAGADO, "Pagado"),
+        (ESTADO_RECHAZADO, "Rechazado"),
+    ]
+    # La pagina de confirmacion se abre con esta clave y no con el id: el id es
+    # correlativo y cualquiera podia recorrer /checkout/exito/1/, /2/... y ver la
+    # comuna, la ocasion y el total de pedidos ajenos.
+    clave = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    metodo_pago = models.CharField(max_length=20, choices=METODOS_PAGO, default=PAGO_TRANSFERENCIA)
+    # Solo lo mueve Mercado Pago (o la duena a mano): una transferencia queda
+    # "pendiente" hasta que ella la confirme, igual que hoy.
+    estado_pago = models.CharField(max_length=20, choices=ESTADOS_PAGO, default=ESTADO_PENDIENTE)
+    pago_referencia = models.CharField(max_length=64, blank=True, default="")
+    pagado_en = models.DateTimeField(null=True, blank=True)
+
+    objects = PedidoQuerySet.as_manager()
+
+    @property
+    def es_tarjeta(self):
+        return self.metodo_pago == self.PAGO_MERCADOPAGO
+
+    @property
+    def pagado(self):
+        return self.estado_pago == self.ESTADO_PAGADO
+
+    @property
+    def cuenta_como_venta(self):
+        return not self.es_tarjeta or self.pagado
+
+    @property
+    def etiqueta_pago(self):
+        """Lo que ve la duena en las listas del panel: un intento con tarjeta
+        abandonado no puede parecer una venta."""
+        if not self.es_tarjeta:
+            return "Transferencia"
+        if self.pagado:
+            return "Tarjeta · pagado"
+        if self.estado_pago == self.ESTADO_RECHAZADO:
+            return "Tarjeta · rechazado"
+        return "Tarjeta · sin pagar"
+
     def __str__(self):
         return f"Pedido {self.id} - {self.nombre_cliente}"
 
@@ -244,6 +317,8 @@ class PedidoItem(models.Model):
     # Texto y no FK: el pedido tiene que seguir diciendo "Chocolate blanco"
     # aunque mañana esa cobertura se renombre o se borre.
     detalle = models.CharField(max_length=200, blank=True, default="")
+
+    objects = PedidoItemQuerySet.as_manager()
 
     def __str__(self):
         return f"{self.cantidad} x {self.producto.nombre} (Pedido {self.pedido_id})"

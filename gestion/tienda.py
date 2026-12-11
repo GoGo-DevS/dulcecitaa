@@ -53,14 +53,14 @@ def inicio_tienda(request):
     from .views import _variacion
 
     ahora, hoy = timezone.now(), timezone.localdate()
-    semana = PedidoWeb.objects.filter(creado__gte=ahora - timedelta(days=7))
-    anterior = PedidoWeb.objects.filter(creado__gte=ahora - timedelta(days=14), creado__lt=ahora - timedelta(days=7))
+    semana = PedidoWeb.objects.ventas().filter(creado__gte=ahora - timedelta(days=7))
+    anterior = PedidoWeb.objects.ventas().filter(creado__gte=ahora - timedelta(days=14), creado__lt=ahora - timedelta(days=7))
     esta = semana.aggregate(pedidos=Count("id"), ventas=Sum("total"))
     antes = anterior.aggregate(pedidos=Count("id"), ventas=Sum("total"))
     ventas, ventas_antes = int(esta["ventas"] or 0), int(antes["ventas"] or 0)
-    de_hoy = PedidoWeb.objects.filter(creado__date=hoy).aggregate(pedidos=Count("id"), ventas=Sum("total"))
+    de_hoy = PedidoWeb.objects.ventas().filter(creado__date=hoy).aggregate(pedidos=Count("id"), ventas=Sum("total"))
 
-    top = (PedidoItemWeb.objects.filter(pedido__creado__gte=ahora - timedelta(days=30))
+    top = (PedidoItemWeb.objects.de_ventas().filter(pedido__creado__gte=ahora - timedelta(days=30))
            .values("producto__nombre")
            .annotate(unidades=Sum("cantidad"), monto=Sum(F("cantidad") * F("precio")))
            .order_by("-unidades")[:5])
@@ -77,7 +77,7 @@ def inicio_tienda(request):
         "productos_en_web": Producto.objects.filter(visible=True, variante_de__isnull=True).count(),
         "promo": Promocion.vigente(),
         "ultimos": PedidoWeb.objects.order_by("-creado")[:6],
-        "total_pedidos": PedidoWeb.objects.count(),
+        "total_pedidos": PedidoWeb.objects.count(),  # el enlace lleva a la lista completa
         "top": top,
         "sitio": settings.SITE_URL,
         # 28-11-2026: lo que le deben por las ventas hechas fuera de la pagina.
