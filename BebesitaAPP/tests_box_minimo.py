@@ -111,6 +111,40 @@ class BoxMinimoTests(TestCase):
 
 
 class MinimoPorDefectoTests(TestCase):
-    def test_el_minimo_por_defecto_es_10000(self):
+    def test_el_minimo_por_defecto_es_5000(self):
+        # 14-12-2026: Tamara lo bajo de $10.000 a $5.000 (cajita de prueba).
         from django.conf import settings
-        self.assertEqual(settings.BOX_MINIMO_TOTAL, 10000)
+        self.assertEqual(settings.BOX_MINIMO_TOTAL, 5000)
+
+
+# Sin tocar BOX_MINIMO_TOTAL: corre con el valor por defecto, con los precios que
+# tenia el sitio el 14-12-2026 (barquillo $1.290, cuchufli relleno $300, empaque $1.490).
+@override_settings(MINIMO_UNIDADES=10, MINIMO_BOX=3, BOX_PRICE=1490, SHIPPING_COST=0)
+class CajitaDePruebaTests(TestCase):
+    def setUp(self):
+        self.barquillo = Producto.objects.create(
+            nombre="Barquillos", descripcion="x", precio=1290, en_box=True,
+            imagen=SimpleUploadedFile("b.jpg", b"img", content_type="image/jpeg"))
+        self.cuchufli = Producto.objects.create(
+            nombre="Cuchuflis rellenos", descripcion="x", precio=300, en_box=True,
+            imagen=SimpleUploadedFile("c.jpg", b"img", content_type="image/jpeg"))
+
+    def _armar(self, producto, cantidad):
+        return self.client.post(reverse("arma_tu_box"), data={f"q-{producto.id}": cantidad})
+
+    def test_tres_barquillos_ya_entran(self):
+        # 3 x 1.290 + 1.490 = 5.360: con el minimo de $10.000 no entraba.
+        r = self._armar(self.barquillo, 3)
+        self.assertRedirects(r, reverse("carrito"))
+        self.assertEqual(self.client.session["boxes"], [{str(self.barquillo.id): 3}])
+
+    def test_tres_cuchuflis_solos_no_llegan(self):
+        # 3 x 300 + 1.490 = 2.390: faltan 2.610.
+        r = self._armar(self.cuchufli, 3)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.client.session.get("boxes", []), [])
+        self.assertContains(r, "El box parte en $5.000: te faltan $2.610.")
+
+    def test_la_pagina_dice_desde_5000(self):
+        pagina = self.client.get(reverse("arma_tu_box")).content.decode()
+        self.assertIn("El box parte en $5.000, con el empaque incluido.", pagina)

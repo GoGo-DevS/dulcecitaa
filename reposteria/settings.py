@@ -277,10 +277,12 @@ SHIPPING_COST = int(os.getenv("SHIPPING_COST", "2500"))
 BOX_PRICE = int(os.getenv("BOX_PRICE", "1490"))
 # Minimo por linea dentro de "Arma tu box" (en el pedido normal es MINIMO_UNIDADES)
 MINIMO_BOX = max(1, int(os.getenv("MINIMO_BOX", "3")))
-# Total minimo de cada "Arma tu box", dulces + empaque (11-11-2026, Tamara: "el
-# box desde 10mil hacia arriba, no me conviene que me pidan 3 barquillos en una
-# caja"). 0 = sin minimo.
-BOX_MINIMO_TOTAL = max(0, int(os.getenv("BOX_MINIMO_TOTAL", "10000")))
+# Total minimo de cada "Arma tu box", dulces + empaque. 0 = sin minimo.
+# 11-11-2026 Tamara lo puso en $10.000 ("no me conviene que me pidan 3 barquillos
+# en una caja"). 14-12-2026 lo bajo a $5.000 por escrito ("Puede ser con alfajores
+# barquillos o cuchuflis" / "Que hagan los 5000"): una cajita de prueba para quien
+# no compra 10 de una vez, que era donde se caia el carrito (114 -> 15 -> 5 -> 0).
+BOX_MINIMO_TOTAL = max(0, int(os.getenv("BOX_MINIMO_TOTAL", "5000")))
 PICKUP_POINT_LABEL = os.getenv("PICKUP_POINT_LABEL", "Retiro coordinado por WhatsApp")
 
 # Horas entre que se confirma el pago y sale el pedido (todo se hace a mano).
