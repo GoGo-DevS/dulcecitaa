@@ -534,7 +534,7 @@ class ArmaTuBoxTests(TestCase):
         carrito = self.client.get(reverse("carrito"))
         self.assertContains(carrito, "Arma tu box #1")
         # 3*2000 + 4*2000 + 3*1190 + caja 1500
-        self.assertContains(carrito, "$19070")
+        self.assertContains(carrito, "$19.070")
 
     def test_bajo_el_minimo_del_box_no_se_agrega(self):
         self.client.post(reverse("arma_tu_box"), data={f"q-{self.negro}": 2})

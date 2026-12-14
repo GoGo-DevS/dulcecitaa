@@ -237,8 +237,9 @@ class SitioPorUnidadTests(_ProduccionAntes):
         self.client.post(reverse("agregar_carrito_ajax", args=[str(self.rellenos.id)]))
         html = self.client.get("/carrito/").content.decode()
         self.assertIn("(cuchuflís bañados y cuchuflís rellenos, desde 30)", html)
-        # 30 x $300. El carrito imprime el total sin punto de miles (lo pone cart.js).
-        self.assertIn('<p id="cart-total" class="cart-summary-total">$9000</p>', html)
+        # 30 x $300. Desde el 14-12-2026 el servidor ya lo manda con punto de miles
+        # (antes salia "$9000" hasta que cart.js lo reescribia).
+        self.assertIn('<p id="cart-total" class="cart-summary-total">$9.000</p>', html)
 
     def test_el_pedido_cobra_350_por_cada_cuchufli(self):
         linea = f"{self.banados.id}-{self.blanco.id}"
@@ -266,7 +267,7 @@ class SitioPorUnidadTests(_ProduccionAntes):
         respuesta = self.client.post(reverse("arma_tu_box"), data={f"q-{linea}": 3, f"q-{alfajor}": 6})
         self.assertRedirects(respuesta, reverse("carrito"), fetch_redirect_response=False)
         html = self.client.get("/carrito/").content.decode()
-        self.assertIn('<p id="cart-total" class="cart-summary-total">$12080</p>', html)
+        self.assertIn('<p id="cart-total" class="cart-summary-total">$12.080</p>', html)
         self.assertNotIn("4 cuchuflís", self.client.get("/arma-tu-box/").content.decode())
 
 

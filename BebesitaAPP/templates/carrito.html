@@ -63,7 +63,7 @@
             <span class="qty">{{ item.cantidad }}</span>
             <button class="btn-qty btn-plus" title="Sumar uno" aria-label="Sumar">+</button>
           </div>
-          <span class="line-subtotal" data-id="{{ item.linea }}">${{ item.subtotal }}</span>
+          <span class="line-subtotal" data-id="{{ item.linea }}">${{ item.subtotal|pesos }}</span>
           <a href="{% url 'quitar_carrito' item.linea %}" class="btn-linkline">Quitar</a>
         </div>
       </article>
@@ -101,13 +101,13 @@
               <span class="qty">{{ item.cantidad }}</span>
               <button class="btn-qty btn-plus" title="Sumar uno" aria-label="Sumar">+</button>
             </div>
-            <span class="line-subtotal" data-id="{{ item.linea }}" data-box="{{ caja.indice }}">${{ item.subtotal }}</span>
+            <span class="line-subtotal" data-id="{{ item.linea }}" data-box="{{ caja.indice }}">${{ item.subtotal|pesos }}</span>
           </div>
         </article>
         {% endfor %}
         <footer class="cart-box__pie">
-          <span>Empaque del box</span><strong>${{ caja.caja }}</strong>
-          <span>Total del box</span><strong class="cart-box__total" data-box-total="{{ caja.indice }}">${{ caja.total }}</strong>
+          <span>Empaque del box</span><strong>${{ caja.caja|pesos }}</strong>
+          <span>Total del box</span><strong class="cart-box__total" data-box-total="{{ caja.indice }}">${{ caja.total|pesos }}</strong>
         </footer>
         {% if minimo_box_total %}
         <p class="cart-box__falta field-error" data-box-falta="{{ caja.indice }}"{% if not caja.falta %} hidden{% endif %}>El box parte en ${{ minimo_box_total|pesos }}: te faltan <b data-box-falta-monto>${{ caja.falta|pesos }}</b>. Suma dulces para poder pagarlo.</p>
@@ -120,7 +120,13 @@
 
     <aside class="cart-summary">
       <p class="cart-summary-label">Total estimado</p>
-      <p id="cart-total" class="cart-summary-total">${{ total }}</p>
+      {% comment %}
+        14-12-2026: el carrito mostraba "$15900" al cargar y "$15.900" recien
+        despues de tocar + o -, porque esos montos los reescribe cart.js con
+        formato chileno y el servidor los mandaba crudos. Un total que parece
+        mal escrito en el paso donde la gente decide pagar resta confianza.
+      {% endcomment %}
+      <p id="cart-total" class="cart-summary-total">${{ total|pesos }}</p>
       <a href="{% url 'checkout' %}" class="btn-main w-100">Finalizar compra</a>
       {% if whatsapp_url %}
       {% comment %}
