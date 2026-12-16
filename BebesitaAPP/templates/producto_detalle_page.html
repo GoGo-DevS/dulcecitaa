@@ -35,8 +35,19 @@
   </div>
   <div class="surface-card p-4">
     {% comment %}01-12-2026: la frase "por mayor" que ya tenia el texto enlaza a /por-mayor/ (sin cambiar el texto).{% endcomment %}
-    {% for parrafo in parrafos_ficha %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ parrafo|enlazar_por_mayor }}</p>{% endfor %}
-    {% comment %}03-12-2026: en temporada, las fichas del box mandan al box navideño (fichas_seo.parrafo_navidad).{% endcomment %}
+    {% comment %}
+      16-12-2026 (Diego: "mucho texto"): a la vista solo el primer parrafo; el
+      resto queda en "Leer mas", plegado pero dentro de la pagina. Mismo texto y
+      mismos enlaces que antes.
+    {% endcomment %}
+    <p class="mb-0">{{ parrafos_ficha.0|enlazar_por_mayor }}</p>
+    {% if parrafos_ficha|length > 1 %}
+    <details class="leer-mas">
+      <summary>Leer más</summary>
+      {% for parrafo in parrafos_ficha|slice:"1:" %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ parrafo|enlazar_por_mayor }}</p>{% endfor %}
+    </details>
+    {% endif %}
+    {% comment %}03-12-2026: en temporada, las fichas del box mandan al box navideño (fichas_seo.parrafo_navidad). Queda a la vista: es venta de temporada.{% endcomment %}
     {% if navidad_ficha %}<p class="mt-3 mb-0">{{ navidad_ficha }}</p>{% endif %}
     <p class="mt-3 mb-0">
       {% for texto, url in enlaces_ficha %}<a href="{{ url }}">{{ texto }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
@@ -83,12 +94,13 @@
       <p class="eyebrow">Sobre este producto</p>
       <h2>Lo que más nos preguntan</h2>
     </div>
+    {% comment %}16-12-2026: plegadas como en /navidad/; la respuesta sigue en la pagina.{% endcomment %}
     <div class="faq-list">
       {% for faq in preguntas %}
-      <article class="faq-item surface-card">
-        <h3>{{ faq.pregunta }}</h3>
+      <details class="faq-item surface-card nav-faq">
+        <summary><h3>{{ faq.pregunta }}</h3></summary>
         <p class="mb-0">{{ faq.respuesta }}</p>
-      </article>
+      </details>
       {% endfor %}
     </div>
   </div>

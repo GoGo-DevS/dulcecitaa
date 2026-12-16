@@ -39,15 +39,15 @@
     El minimo se dice ANTES de elegir, no al llegar al carrito: quien recien
     descubre la regla despues de armar el pedido se va.
   {% endcomment %}
-  <p class="sutil-minimo">Pedido mínimo de {{ minimo_unidades }} unidades por producto{% if minimos_propios %} ({{ minimos_propios }}){% endif %}. Venta por mayor desde {{ por_mayor_desde }} unidades. Despacho a todo Chile por Paket</p>
-  <p>Elige tu favorito y la cobertura, y agrégalo al carrito en segundos.</p>
+  {% comment %}16-12-2026: sale "Elige tu favorito... en segundos" y el despacho (ya esta en Como comprar). Quedan el minimo y por mayor.{% endcomment %}
+  <p class="sutil-minimo">Pedido mínimo de {{ minimo_unidades }} unidades por producto{% if minimos_propios %} ({{ minimos_propios }}){% endif %}. Venta por mayor desde {{ por_mayor_desde }} unidades.</p>
 </section>
 
 <section class="container box-invita">
   <div class="box-invita__caja">
     <div class="box-invita__copia">
       <p class="box-invita__titulo">¿Quieres mezclar? Arma tu box</p>
-      <p class="box-invita__texto">Alfajores negros y blancos, barquillos, cuchuflís con o sin baño, desde {{ minimo_box }} por producto. El empaque del box cuesta ${{ precio_caja|pesos }}.</p>
+      <p class="box-invita__texto">Desde {{ minimo_box }} de cada dulce. El empaque del box cuesta ${{ precio_caja|pesos }}.</p>
     </div>
     <a href="{% url 'arma_tu_box' %}" class="btn-main">Arma tu box</a>
   </div>
@@ -148,13 +148,14 @@
   <div class="surface-card p-4">
     {% comment %}01-12-2026: "Cómo comprar" (antes "... por mayor") y "Por mayor" enlaza a su página.{% endcomment %}
     <h2>Cómo comprar</h2>
-    <ul class="check-list mb-0">
-      <li><b>Desde {{ minimo_unidades }} unidades por producto.</b> <a href="{% url 'por_mayor' %}">Por mayor</a>, desde {{ por_mayor_desde }} unidades, al mismo precio por unidad que ves en el catálogo.</li>
-      <li><b>El precio está a la vista.</b> No hace falta cotizar: eliges el producto y la cobertura, y el total aparece en el carrito.</li>
-      <li><b>Boleta por el total del pedido.</b></li>
-      <li><b>Entrega en Santiago y despacho a todo Chile.</b> En Santiago la entrega se coordina por WhatsApp; a regiones viaja por Paket con seguimiento. Sale {{ despacho_horas }} horas después del pago.</li>
-      <li><b>¿Cientos de unidades o con tu logo?</b> Lo cotizamos en <a href="{% url 'corporativo' %}">venta corporativa</a>, con su propio plazo de producción.</li>
-    </ul>
+    {% comment %}16-12-2026: la lista paso a pasos numerados (Diego: que se entienda el flujo). Mismos datos.{% endcomment %}
+    <ol class="pasos">
+      <li><b>Elige el dulce y la cobertura.</b> Desde {{ minimo_unidades }} unidades por producto. <a href="{% url 'por_mayor' %}">Por mayor</a>, desde {{ por_mayor_desde }} unidades, al mismo precio por unidad.</li>
+      <li><b>Mira el total en el carrito.</b> No hace falta cotizar.</li>
+      <li><b>Paga.</b> Boleta por el total del pedido.</li>
+      <li><b>Recíbelo.</b> Sale {{ despacho_horas }} horas después del pago. En Santiago la entrega se coordina por WhatsApp; despacho a todo Chile por Paket, con seguimiento.</li>
+    </ol>
+    <p class="pasos__extra mb-0">¿Cientos de unidades o con tu logo? Se cotiza en <a href="{% url 'corporativo' %}">venta corporativa</a>.</p>
   </div>
 </section>
 {% comment %}

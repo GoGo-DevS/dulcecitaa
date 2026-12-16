@@ -80,12 +80,13 @@
       <p class="eyebrow">Por mayor</p>
       <h2>Cómo funciona la compra por mayor</h2>
     </div>
+    {% comment %}16-12-2026: plegadas como en /navidad/; la respuesta sigue en la pagina.{% endcomment %}
     <div class="faq-list">
       {% for faq in preguntas %}
-      <article class="faq-item surface-card">
-        <h3>{{ faq.pregunta }}</h3>
+      <details class="faq-item surface-card nav-faq">
+        <summary><h3>{{ faq.pregunta }}</h3></summary>
         <p class="mb-0">{{ faq.respuesta }}</p>
-      </article>
+      </details>
       {% endfor %}
     </div>
   </div>
@@ -93,7 +94,7 @@
 
 <section class="container corp-seccion">
   <h2>¿Listo para pedir?</h2>
-  <p>Agrega los dulces al carrito con la cantidad que necesitas, o escríbenos si tienes dudas. Si es con el logo de tu empresa, cotízalo en <a href="{% url 'corporativo' %}">venta corporativa</a>.</p>
+  <p>Agrega los dulces al carrito o escríbenos. Con el logo de tu empresa, se cotiza en <a href="{% url 'corporativo' %}">venta corporativa</a>.</p>
   <div class="hero-actions">
     <a href="{% url 'productos' %}" class="btn-main">Ver el catálogo</a>
     {% if whatsapp_por_mayor %}<a href="{{ whatsapp_por_mayor }}" class="btn-ghost" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>{% endif %}

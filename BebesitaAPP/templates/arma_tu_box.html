@@ -17,12 +17,17 @@
   <div class="section-head mb-4">
     <p class="eyebrow">Arma tu box</p>
     <h1>Box de dulces para regalar, a tu gusto</h1>
-    <p class="sutil-minimo">Desde {{ minimo_box }} unidades por producto. El empaque del box cuesta ${{ precio_caja|pesos }}.{% if minimo_box_total %} El box parte en ${{ minimo_box_total|pesos }}, con el empaque incluido.{% endif %}</p>
-    <p class="box-cabeza__texto">Elige cuántos quieres de cada uno y con qué cobertura. Sirve para un cumpleaños, un aniversario, <a href="{% url 'navidad' %}">Navidad</a> o un simple gracias: va en caja, listo para entregar.</p>
-    {% regroup filas by producto as por_producto %}
-    {% if por_producto %}
-    <p class="box-cabeza__texto">Se arma con {% for grupo in por_producto %}<a href="{{ grupo.grouper.get_absolute_url }}">{{ grupo.grouper|ancla|lower }}</a>{% if forloop.revcounter0 == 1 %} y {% elif not forloop.last %}, {% endif %}{% endfor %}, hechos a mano. Si es para una empresa o necesitas más de {{ por_mayor_desde }} unidades, lo cotizamos en <a href="{% url 'corporativo' %}">venta corporativa</a>.</p>
-    {% endif %}
+    {% comment %}
+      16-12-2026 (Diego: "mucho texto"): arriba solo los pasos, con los mismos
+      datos que antes iban en la pildora (minimo, empaque, desde cuanto parte).
+      Para que sirve y de que se arma bajo a .texto-apoyo, debajo de la lista:
+      mismas palabras y mismos enlaces, despues de la herramienta.
+    {% endcomment %}
+    <ol class="pasos">
+      <li><b>Elige tus dulces.</b> Desde {{ minimo_box }} unidades por producto.</li>
+      <li><b>Revisa el total.</b> El empaque del box cuesta ${{ precio_caja|pesos }}.</li>
+      <li><b>Agrégalo al carrito.</b>{% if minimo_box_total %} El box parte en ${{ minimo_box_total|pesos }}, con el empaque incluido.{% endif %}</li>
+    </ol>
   </div>
 
   {% if messages %}
@@ -73,9 +78,17 @@
       <p class="cart-summary-total" data-box-total>${{ precio_caja|pesos }}</p>
       <p class="field-error box-resumen__falta" data-box-falta hidden></p>
       <button type="submit" class="btn-main w-100" data-box-enviar disabled>Agregar box al carrito</button>
-      <p class="cart-summary-note">Al primer + se suman {{ minimo_box }}, que es el mínimo por producto. Con − bajas de a uno.</p>
+      <p class="cart-summary-note">El primer + suma {{ minimo_box }}. Con − bajas de a uno.</p>
     </aside>
   </form>
+
+  {% regroup filas by producto as por_producto %}
+  <div class="texto-apoyo">
+    <p>Elige cuántos quieres de cada uno y con qué cobertura. Sirve para un cumpleaños, un aniversario, <a href="{% url 'navidad' %}">Navidad</a> o un simple gracias: va en caja, listo para entregar.</p>
+    {% if por_producto %}
+    <p>Se arma con {% for grupo in por_producto %}<a href="{{ grupo.grouper.get_absolute_url }}">{{ grupo.grouper|ancla|lower }}</a>{% if forloop.revcounter0 == 1 %} y {% elif not forloop.last %}, {% endif %}{% endfor %}, hechos a mano. Si es para una empresa o necesitas más de {{ por_mayor_desde }} unidades, lo cotizamos en <a href="{% url 'corporativo' %}">venta corporativa</a>.</p>
+    {% endif %}
+  </div>
 </section>
 
 <script>

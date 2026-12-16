@@ -278,7 +278,7 @@
   <div class="container">
     <p class="eyebrow">Venta corporativa</p>
     <h2>Regalos y coffee breaks para tu empresa</h2>
-    <p>Box premium con propuesta personalizada, producción por volumen y montaje visual coherente con tu marca.</p>
+    <p>Box con tu marca y producción por volumen.</p>
     <div class="hero-actions justify-content-center">
       <a href="{% url 'corporativo' %}" class="dr-btn-wine">Cotizar para empresa</a>
       {% if whatsapp_url %}<a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="btn-ghost">Hablar por WhatsApp</a>{% endif %}
@@ -312,12 +312,13 @@
       <p class="eyebrow">Preguntas frecuentes</p>
       <h2>Resolvemos tus dudas antes de pedir</h2>
     </div>
+    {% comment %}16-12-2026: plegadas como en /navidad/; la respuesta sigue en la pagina (el FAQPage la describe igual).{% endcomment %}
     <div class="faq-list">
       {% for faq in faqs %}
-      <article class="faq-item surface-card">
-        <h3>{{ faq.pregunta }}</h3>
+      <details class="faq-item surface-card nav-faq">
+        <summary><h3>{{ faq.pregunta }}</h3></summary>
         <p class="mb-0">{{ faq.respuesta }}</p>
-      </article>
+      </details>
       {% endfor %}
     </div>
   </div>

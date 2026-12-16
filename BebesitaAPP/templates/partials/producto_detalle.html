@@ -35,12 +35,7 @@
       {% if p.tiene_descuento %}<span class="sello-promo">{{ promocion.etiqueta }} −{{ promocion.porcentaje }}%</span>{% endif %}
     </p>
     <p class="detail-description">{{ p.descripcion|linebreaksbr }}</p>
-
-    <div class="detail-badges">
-      <span>Presentación premium</span>
-      <span>Elaborado a pedido</span>
-      <span>Ideal para regalo</span>
-    </div>
+    {% comment %}16-12-2026: salen las tres etiquetas fijas (presentacion premium, a pedido, para regalo): eran iguales en todas las fichas y no decian nada del producto.{% endcomment %}
 
     {% include "partials/opciones.html" with p=p prefijo="m" %}
 

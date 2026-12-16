@@ -3423,3 +3423,23 @@ a.dr-topbar--promo:hover { filter: brightness(1.05); }
 /* El margen de ancla deja el aviso libre de la guirnalda que cuelga de la cabecera en temporada. */
 .corp-cotizar { padding-top: 0; scroll-margin-top: 1.4rem; }
 .corp-avisos { margin-bottom: 1.2rem; }
+
+/* 16-12-2026 — Menos texto en todo el sitio (pedido de Diego: "que sea sencillo
+   y entendible, y que permita hacer el flujo"). Lo que se hace va en pasos
+   numerados cortos; lo que explica va debajo de la accion o plegado. El texto
+   plegado sigue en la pagina (Google lo lee igual). */
+.pasos { list-style: none; counter-reset: paso; margin: 1rem 0 0; padding: 0; display: grid; gap: .55rem; max-width: 40rem; }
+.pasos li { counter-increment: paso; position: relative; padding-left: 2.4rem; min-height: 1.75rem; line-height: 1.4; color: var(--azul); }
+.pasos li::before {
+  content: counter(paso); position: absolute; left: 0; top: -.05rem;
+  width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--rosa); color: var(--azul); font-weight: 800; font-size: .9rem;
+}
+.pasos b { font-weight: 800; }
+.pasos__extra { margin: .9rem 0 0; font-size: .95rem; }
+/* Texto de apoyo debajo de la herramienta: se lee si se quiere, no estorba. */
+.texto-apoyo { margin-top: 1.6rem; max-width: 46rem; font-size: .92rem; opacity: .85; }
+.texto-apoyo p { margin: 0 0 .5rem; }
+.leer-mas { margin-top: .6rem; }
+.leer-mas summary { cursor: pointer; font-weight: 700; font-size: .92rem; color: var(--azul); }
+.leer-mas[open] summary { margin-bottom: .55rem; }

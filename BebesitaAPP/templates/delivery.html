@@ -31,10 +31,7 @@
     <article class="entrega__via" data-reveal-item>
       <p class="entrega__eyebrow">A todo Chile</p>
       <h2>Despacho por Paket</h2>
-      <p>
-        El pedido viaja por Paket a cualquier región del país. Una vez
-        despachado se entrega el seguimiento para que puedas verlo en camino.
-      </p>
+      <p>A cualquier región del país, con seguimiento.</p>
       <span class="entrega__chip">
         <img src="{% static 'img/paket-logo.png' %}" alt="Paket" width="640" height="136">
       </span>
@@ -43,20 +40,13 @@
     <article class="entrega__via" data-reveal-item>
       <p class="entrega__eyebrow">Maipú</p>
       <h2>Retiro y entrega a domicilio</h2>
-      <p>
-        En Maipú puedes retirar tu pedido o recibirlo en tu casa. Para otras
-        comunas coordinamos la entrega por WhatsApp y te cotizamos el envío
-        según dónde estés.
-      </p>
+      <p>En Maipú puedes retirar tu pedido o recibirlo en tu casa. A otras comunas te cotizamos el envío por WhatsApp.</p>
     </article>
 
     <article class="entrega__via" data-reveal-item>
       <p class="entrega__eyebrow">Santiago</p>
       <h2>Entrega coordinada</h2>
-      <p>
-        Dentro de Santiago la entrega se coordina directo por WhatsApp: se
-        acuerda día, hora y punto antes de despachar.
-      </p>
+      <p>Dentro de Santiago acordamos por WhatsApp el día, la hora y el lugar.</p>
       {% if whatsapp_url %}
         <a class="btn-main" href="{{ whatsapp_url }}" target="_blank" rel="noopener">Coordinar por WhatsApp</a>
       {% endif %}
@@ -65,6 +55,8 @@
   </div>
 
   {% comment %}
+    16-12-2026 (Diego: "mucho texto"): las tres tarjetas quedaron en una linea
+    cada una; mismos datos.
     Solo se dice lo que ya esta confirmado: el minimo, Paket y las 48 horas
     que la propia cuenta de Instagram anuncia. Nada de plazos ni precios de
     despacho inventados.
@@ -72,7 +64,7 @@
   <div class="entrega__nota" data-reveal-item>
     <h3>Antes de pedir</h3>
     <ul>
-      <li><b>Sale {{ despacho_horas }} horas después del pago.</b> Todo se hace a mano: si pagas hoy, tu pedido se despacha en dos días.</li>
+      <li><b>Sale {{ despacho_horas }} horas después del pago.</b> Todo se hace a mano.</li>
       <li><b>Desde {{ minimo_unidades }} unidades por producto{% if minimos_propios %} ({{ minimos_propios }}){% endif %}.</b> La venta es por volumen: {% for p in productos_pie %}<a href="{{ p.get_absolute_url }}">{{ p|ancla|lower }}</a>{% if forloop.revcounter0 == 1 %} y {% elif not forloop.last %}, {% endif %}{% endfor %}.</li>
       <li><b>¿Un box armado?</b> Los surtidos para empresas y regalos se cotizan
         en <a href="{% url 'corporativo' %}">venta corporativa</a>.</li>
